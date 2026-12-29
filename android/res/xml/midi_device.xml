@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<devices><device manufacturer="MixGrid" product="Pads" name="MixGrid"><input-port name="Status"/><output-port name="Pads"/></device></devices>

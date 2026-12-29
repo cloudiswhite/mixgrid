@@ -1,0 +1,29 @@
+{
+  "name": "mixgrid",
+  "version": "1.0.0",
+  "description": "MixGrid, performance pads",
+  "main": "electron/main.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.mjs",
+    "start": "npm run build && electron ."
+  },
+  "keywords": [],
+  "author": "MixGrid",
+  "license": "ISC",
+  "devDependencies": {
+    "@fontsource-variable/outfit": "^6.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "puppeteer-core": "^26.3.0"
+  },
+  "dependencies": {
+    "@julusian/midi": "^3.9.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "type": "commonjs"
+}

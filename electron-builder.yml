@@ -1,0 +1,10 @@
+appId: app.mixgrid.pads
+productName: MixGrid
+npmRebuild: false
+directories: { output: release }
+files: [dist/**, electron/**, assets/icon.png, package.json, "!node_modules/@julusian/midi/{src,vendor,build,binding.gyp}"]
+asarUnpack: ["**/*.node"]
+extraMetadata: { main: electron/main.js }
+win: { target: [{ target: zip, arch: [x64] }], icon: assets/icon.ico, artifactName: MixGrid-Windows.zip }
+mac: { target: [{ target: zip, arch: [arm64, x64] }], icon: assets/icon.icns, category: public.app-category.music, identity: null, artifactName: "MixGrid-Mac-${arch}.zip" }
+linux: { target: [{ target: AppImage, arch: [x64] }], icon: assets/icon.png, category: AudioVideo, artifactName: MixGrid-Linux.AppImage }
