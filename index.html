@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>MixGrid</title>
-<meta name="claude:search" content="MixGrid adalah aplikasi performance pads untuk DJ dan produser: grid pad 4×4 atau 8×8 dengan delapan bank, sampler bawaan, editor pad, koneksi MIDI, dan mapping Mixxx. Tampilan hitam dengan gradasi cyan ke hijau mint. Nama lain: drum pad, pad controller, launchpad, MIDI pads.">
+<meta name="claude:search" content="MixGrid adalah aplikasi performance pads untuk DJ dan produser: grid pad 4×4 atau 8×8 dengan delapan bank, pustaka suara dan loop bawaan, template House, Techno, Trap, Koplo, Keyboard Pro, Gereja (pad ibadah), dan lainnya, step sequencer, editor pad, koneksi MIDI, dan mapping Mixxx. Tampilan hitam dengan gradasi cyan ke hijau mint. Nama lain: drum pad, pad controller, launchpad, MIDI pads.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,12 +50,12 @@ nav [aria-current=true]{color:var(--ink);background:var(--panel)}nav [aria-curre
 .pad.empty{background:var(--panel);color:var(--dim)}
 .pad.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .pad.aim{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c)}
-#app[data-mode=edit] .pad b{white-space:nowrap}
+#app:not([data-mode=main]) .pad b{white-space:nowrap}
 .g8 .pad{padding:3px 5px;border-radius:clamp(5px,1.4vmin,12px)}.g8 .pad small{display:none}.g8 .pad b{font-size:13px;white-space:nowrap}
 #learnbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--panel)}#learnbar p{flex:1 1 180px;margin:0}
 aside{grid-area:panel;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;display:none;scrollbar-width:thin}
-#app[data-mode=edit]{grid-template-rows:auto minmax(0,46fr) minmax(0,54fr) auto}
-#app[data-mode=edit] aside,#app[data-mode=link] aside,#app[data-mode=look] aside{display:block}
+#app[data-mode=edit],#app[data-mode=lib],#app[data-mode=seq]{grid-template-rows:auto minmax(0,46fr) minmax(0,54fr) auto}
+#app[data-mode=edit] aside,#app[data-mode=lib] aside,#app[data-mode=seq] aside,#app[data-mode=link] aside,#app[data-mode=look] aside{display:block}
 #app[data-mode=link],#app[data-mode=look]{grid-template-rows:auto 0 minmax(0,1fr) auto}
 #app[data-mode=link] #stage,#app[data-mode=look] #stage{display:none}
 aside h2{font-size:20px;line-height:1.15;font-weight:600;margin:26px 0 8px}aside h2:first-child{margin-top:10px}
@@ -81,14 +81,36 @@ input[type=range]{accent-color:var(--c);padding:0!important;border:0!important;b
 #mon{height:196px;overflow:hidden;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--field);border-radius:12px;padding:10px 12px;margin-bottom:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .qr{background:#fff;padding:14px;border-radius:16px;width:min(230px,100%);margin-bottom:12px}.qr svg{display:block;width:100%;height:auto}
 code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#000;padding:10px 16px;border-radius:14px;max-width:88vw;transition:.18s;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#000;padding:10px 16px;border-radius:14px;width:max-content;max-width:88vw;transition:.18s;z-index:9}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:420px){#lat{display:none}header{gap:8px;padding-inline:12px}}
+@media(max-width:420px){nav{padding-inline:4px;gap:2px}#lat{display:none}header{gap:8px;padding-inline:12px}}
+#bar{display:flex;gap:6px}
+#bar button{flex:1 1 0;min-height:48px;border-radius:14px;background:var(--panel);display:grid;place-items:center;font-weight:550;font-size:15px}
+#bar svg,.hear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#bar .fill,.hear path{fill:currentColor;stroke:none}
+#bar [aria-pressed=true]{background:var(--ink);color:var(--bg)}#bar .go[aria-pressed=true]{background:var(--c);color:#00140f}#bar .rec{color:#ff4d5e}#bar .rec[aria-pressed=true]{background:#ff4d5e;color:#180004}
+#bar #tempo{flex:1.7 1 0;align-content:center;line-height:1.1;font-variant-numeric:tabular-nums}#tempo b{font-size:19px;font-weight:600}#tempo small{font-size:12px;color:var(--dim);font-weight:400;white-space:nowrap}
+#rolls .seg{margin:0;background:var(--panel)}
+.pad.clip{border-radius:clamp(14px,5vmin,34px)}
+.pad.key b{font-size:clamp(17px,4.6vmin,34px)}#app:not([data-mode=main]) .pad.key b{font-size:17px}.g8 .pad.key b{font-size:15px}
+.tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tpl button{display:grid;align-content:start;gap:3px;text-align:left;padding:14px;border-radius:16px;background:var(--field)}.tpl b{font-size:18px;font-weight:600}.tpl span{color:var(--dim);font-size:14px;line-height:1.3}.tpl i{font-style:normal;font-size:14px;color:var(--c);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;padding:0 14px;border-radius:20px;background:var(--field);color:var(--dim);font-size:15px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.snd{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.snd .btn{flex:none;min-width:88px;padding:0 12px}.snd.used .hear{color:var(--c)}
+.hear{flex:1;display:flex;align-items:center;gap:12px;min-height:48px;text-align:left}.hear svg{flex:none}.hear span{overflow-wrap:anywhere}.hear small{color:var(--dim);margin-left:8px;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px}.steps button{height:46px;border-radius:10px;background:var(--field)}
+.steps button:nth-child(4n+1){box-shadow:inset 0 3px 0 var(--dim)}
+.steps .l1{background:color-mix(in srgb,var(--c) 38%,var(--panel))}.steps .l2{background:color-mix(in srgb,var(--c) 72%,var(--panel))}.steps .l3{background:linear-gradient(145deg,var(--a),var(--c))}
+.steps .now{outline:3px solid var(--ink);outline-offset:-3px}
+.tracks{display:grid;gap:4px;margin-bottom:14px}.tracks button{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;min-height:40px;padding:0 10px;border-radius:10px;text-align:left;font-size:15px}.tracks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tracks [aria-pressed=true]{background:var(--field)}.tracks i{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}.tracks u{height:16px;border-radius:3px;background:var(--line)}.tracks .l1{opacity:.5;background:var(--c)}.tracks .l2{background:var(--b)}.tracks .l3{background:var(--c)}
+.row.two{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}div.f{display:grid;gap:5px;font-size:14px;color:var(--dim)}#recTime{align-self:center;font-variant-numeric:tabular-nums}
+@media(max-width:759px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chips button{flex:none}}
+@media(max-width:759px) and (max-height:740px){#app:not([data-mode=main]) .pad small{display:none}#app:not([data-mode=main]) .pad{justify-content:center;padding-block:2px}#app:not([data-mode=main]) #banks button{min-height:36px}#app:not([data-mode=main]) #bar button{min-height:42px}}
 /* Phone direbahkan: menu pindah ke kiri supaya pad mendapat tinggi penuh. */
 @media(orientation:landscape) and (max-height:520px){
  #app,#app[data-mode]{grid-template:"head head head" auto "nav stage panel" minmax(0,1fr)/62px minmax(0,1fr) 0}
- #app[data-mode=edit]{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr)}#app[data-mode=link],#app[data-mode=look]{grid-template-columns:62px 0 minmax(0,1fr)}
- header{padding:4px 12px}#chip,#stop{min-height:32px}nav{flex-direction:column;padding:0 4px 6px}nav button{align-content:center;padding:2px}#banks button{min-height:34px}#stage{padding-left:4px}}
+ #app[data-mode=edit],#app[data-mode=lib],#app[data-mode=seq]{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr)}#app[data-mode=link],#app[data-mode=look]{grid-template-columns:62px 0 minmax(0,1fr)}
+ header{padding:4px 12px}#chip,#stop{min-height:32px}nav{flex-direction:column;padding:0 4px 6px}nav button{align-content:center;padding:2px}#banks button{min-height:34px}#bar button{min-height:36px}#tempo small{display:none}#stage{padding-left:4px}}
 @media(min-width:760px) and (min-height:521px){
  header{padding:14px 20px 12px}header img{height:34px}header .word{height:26px}#stop,#chip{min-height:42px;border-radius:21px;padding-inline:18px;font-size:15px}
  #stage{padding:2px 20px 12px}#banks{gap:6px}#banks button{min-height:46px}
@@ -96,7 +118,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
  aside{padding-inline:20px}}
 @media(min-width:900px) and (min-height:521px){
  #app,#app[data-mode]{grid-template:"head head head" auto "nav stage panel" minmax(0,1fr)/96px minmax(0,1fr) 0}
- #app[data-mode=edit],#app[data-mode=link],#app[data-mode=look]{grid-template-columns:96px minmax(0,1fr) clamp(330px,34vw,420px)}
+ #app[data-mode=edit],#app[data-mode=lib],#app[data-mode=seq],#app[data-mode=link],#app[data-mode=look]{grid-template-columns:96px minmax(0,1fr) clamp(330px,34vw,420px)}
  #app[data-mode=link] #stage,#app[data-mode=look] #stage{display:flex}
  nav{flex-direction:column;padding:2px 0 16px 14px}nav button{flex:none;grid-auto-flow:row;min-height:74px;align-content:center;gap:4px;font-size:14px}
  #banks span{display:inline!important;margin-left:7px}#banks button,#banks [aria-selected=true]{flex:1 1 auto;padding:0 10px}
@@ -114,13 +136,13 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     <button id="stop" type="button" title="Hentikan semua suara dan nada">Stop</button>
   </header>
   <nav id="nav" aria-label="Menu utama"></nav>
-  <main id="stage"><div id="banks" role="tablist" aria-label="Bank"></div><div id="learnbar" hidden></div><div id="grid"></div></main>
+  <main id="stage"><div id="banks" role="tablist" aria-label="Bank"></div><div id="learnbar" hidden></div><div id="grid"></div><div id="rolls" hidden></div><div id="bar" role="toolbar" aria-label="Tempo dan pola"></div></main>
   <aside id="panel"></aside>
 </div>
 <div id="toast" role="status"></div>
 <script>(() => {
   // src/model.js
-  var VERSION = 2;
+  var VERSION = 3;
   var BANKS = 8;
   var PADS = 16;
   var ROLLS = ["0.0625", "0.125", "0.25", "0.5", "1", "2", "4", "8"];
@@ -140,6 +162,14 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     const i = note - 36;
     return i < 0 || i > 15 ? -1 : (3 - (i >> 2)) * 4 + (i & 3);
   };
+  var endless = (id) => /^(p:|ibadah-|pro-|v:)/.test(id || "");
+  var CHORDS = { "": [0], 5: [-12, 0, 7, 12], maj: [0, 7, 12, 16], min: [0, 7, 12, 15], add9: [0, 7, 14, 16], maj7: [0, 7, 11, 16], m7: [0, 7, 10, 15], sus2: [0, 7, 12, 14], sus4: [0, 7, 12, 17], 7: [0, 7, 10, 16] };
+  var CHORD_NAMES = { "": "Satu nada", 5: "Nada dasar dan kuint", maj: "Mayor", min: "Minor", add9: "Add9", maj7: "Mayor 7", m7: "Minor 7", sus2: "Sus2", sus4: "Sus4", 7: "Dominan 7" };
+  var SUFFIX = { 5: "", maj: "", min: "m", add9: "add9", maj7: "maj7", m7: "m7", sus2: "sus2", sus4: "sus4", 7: "7" };
+  var TONES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var chordName = (d, key = 0) => TONES[((d.pitch + key) % 12 + 12) % 12] + (SUFFIX[d.chord] ?? "");
+  var isChordName = (n) => /^[A-G]#?(m|add9|maj7|m7|sus2|sus4|7)?$/.test(n);
+  var emptySeq = () => ({ bars: 1, swing: 0, tracks: {} });
   var pad = (i, over = {}) => ({
     name: "",
     color: null,
@@ -151,6 +181,13 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     gain: 1,
     pitch: 0,
     choke: 0,
+    pan: 0,
+    filter: 0,
+    echo: 0,
+    verb: 0,
+    attack: 0,
+    release: 0,
+    chord: "",
     md: null,
     mx: null,
     fb: null,
@@ -198,10 +235,10 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     return decks((g, i, d) => ({ name: `Roll ${d} ${frac(ROLLS[i])}`, mx: [g, `beatlooproll_${ROLLS[i]}_activate`] }));
   }
   function extraActions() {
-    const list = rollBank().map((p) => ({ name: `Roll: ${p.name}`, mx: p.mx, fb: null, md: null }));
+    const list2 = rollBank().map((p) => ({ name: `Roll: ${p.name}`, mx: p.mx, fb: null, md: null }));
     const more = [["Memory cue", "mem1"], ["Panggil cue sebelumnya", "mem2"], ["Panggil cue berikutnya", "mem3"], ["Reverse", "reverse"], ["Brake", "brake"], ["Spin", "spin"], ["Slip", "slip"], ["Master tempo", "masterTempo"], ["Loop in", "loopIn"], ["Loop out", "loopOut"], ["Loop setengah", "loopHalf"], ["Loop dua kali", "loopDouble"], ["Pelan", "bendDown"], ["Cepat", "bendUp"], ["Nada -1", "key3"], ["Nada asli", "key4"], ["Nada +1", "key5"], ["Key sync", "key8"], ...Array.from({ length: 8 }, (_, i) => [`Hapus cue ${i + 1}`, `hotx${i + 1}`])];
-    for (const L of "AB") for (const [n, id] of more) list.push({ name: `Deck ${L}: ${n}`, md: id + L, mx: null, fb: null });
-    return list;
+    for (const L2 of "AB") for (const [n, id] of more) list2.push({ name: `Deck ${L2}: ${n}`, md: id + L2, mx: null, fb: null });
+    return list2;
   }
   function defaultProject() {
     const banks = [
@@ -229,12 +266,19 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       touchVel: "fixed",
       roles: {},
       learn: {},
+      // launch = batas peluncuran loop dalam ketukan (0 langsung, 1 ketuk, 4 satu bar). key = geser nada dari A.
+      bpm: 120,
+      key: 0,
+      launch: 4,
+      follow: true,
+      offset: 0,
+      seq: emptySeq(),
       banks
     };
   }
   var num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, +v)) : d;
   var int = (v, lo, hi, d) => Math.round(num(v, lo, hi, d));
-  var one = (v, list, d) => list.includes(v) ? v : d;
+  var one = (v, list2, d) => list2.includes(v) ? v : d;
   var pair = (v) => Array.isArray(v) && v.length === 2 && v.every((s) => typeof s === "string" && s.length < 80) ? v : null;
   var obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
   var byMx;
@@ -243,6 +287,12 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     if (v >= 2 || !Array.isArray(p.mx)) return null;
     byMx ||= new Map(defaultProject().banks.flatMap((b) => b.pads).filter((d) => d.mx && d.md).map((d) => [d.mx.join("|"), d.md]));
     return byMx.get(p.mx.join("|")) ?? null;
+  }
+  function seqOf(raw) {
+    const r = obj(raw), s = { bars: one(r.bars, [1, 2, 4], 1), swing: num(r.swing, 0, 1, 0), tracks: {} };
+    for (const [k, row] of Object.entries(obj(r.tracks)).slice(0, BANKS * PADS))
+      if (/^[0-7]:(\d|1[0-5])$/.test(k) && Array.isArray(row)) s.tracks[k] = Array.from({ length: 64 }, (_, i) => int(row[i], 0, 127, 0));
+    return s;
   }
   function sanitize(raw) {
     const d = defaultProject(), r = obj(raw);
@@ -266,6 +316,12 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       touchVel: one(r.touchVel, ["fixed", "position"], "fixed"),
       roles,
       learn,
+      bpm: num(r.bpm, 40, 240, 120),
+      key: int(r.key, -5, 6, 0),
+      launch: one(r.launch, [0, 1, 4], 4),
+      follow: r.follow !== false,
+      offset: int(r.offset, -200, 200, 0),
+      seq: seqOf(r.seq),
       banks: d.banks.map((db2, b) => {
         const rb = obj(r.banks[b]);
         return {
@@ -280,11 +336,18 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
               type: one(p.type, ["note", "cc", "pc", "none"], "note"),
               num: int(p.num, 0, 127, dp.num),
               ch: p.ch == null ? null : int(p.ch, 1, 16, null),
-              mode: one(p.mode, ["hold", "toggle", "trigger"], "hold"),
+              mode: one(p.mode, endless(p.sound) ? ["hold", "toggle"] : ["hold", "toggle", "trigger"], endless(p.sound) ? "toggle" : "hold"),
               sound: typeof p.sound === "string" && /^[\w:-]{1,60}$/.test(p.sound) ? p.sound : null,
               gain: num(p.gain, 0, 1.5, 1),
               pitch: int(p.pitch, -24, 24, 0),
               choke: int(p.choke, 0, 8, 0),
+              pan: num(p.pan, -1, 1, 0),
+              filter: num(p.filter, -1, 1, 0),
+              echo: num(p.echo, 0, 1, 0),
+              verb: num(p.verb, 0, 1, 0),
+              attack: num(p.attack, 0, 8, 0),
+              release: num(p.release, 0, 8, 0),
+              chord: one(p.chord, Object.keys(CHORDS), ""),
               md: mdOf(p, r.v),
               mx: pair(p.mx),
               fb: pair(p.fb)
@@ -310,15 +373,15 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     init: () => [SYX(0, 32, 41, 2, id, 14, 1)],
     exit: () => [SYX(0, 32, 41, 2, id, 14, 0)],
     slot: grid10,
-    nav: (st, n) => st === 176 && n >= 91 && n <= 98 ? n - 91 : -1,
+    nav: (st2, n) => st2 === 176 && n >= 91 && n <= 98 ? n - 91 : -1,
     led: (slot, [r, g, b]) => SYX(0, 32, 41, 2, id, 3, 3, note10(slot), r >> 1, g >> 1, b >> 1)
   });
-  function grid10(st, n) {
+  function grid10(st2, n) {
     const row = Math.floor(n / 10), col = n % 10;
-    return st !== 144 || row < 1 || row > 8 || col < 1 || col > 8 ? -1 : (8 - row) * 8 + col - 1;
+    return st2 !== 144 || row < 1 || row > 8 || col < 1 || col > 8 ? -1 : (8 - row) * 8 + col - 1;
   }
   var note10 = (slot) => (8 - (slot >> 3)) * 10 + (slot & 7) + 1;
-  var apcSlot = (st, n) => st !== 144 || n > 63 ? -1 : (7 - (n >> 3)) * 8 + (n & 7);
+  var apcSlot = (st2, n) => st2 !== 144 || n > 63 ? -1 : (7 - (n >> 3)) * 8 + (n & 7);
   var apcNote = (slot) => (7 - (slot >> 3)) * 8 + (slot & 7);
   var bi = (v) => [v >> 7, v & 127];
   var PROFILES = [
@@ -333,7 +396,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       slot: grid10,
       init: () => [SYX(0, 32, 41, 2, 24, 34, 0)],
       exit: () => [SYX(0, 32, 41, 2, 24, 14, 0)],
-      nav: (st, n) => st === 176 && n >= 104 && n <= 111 ? n - 104 : -1,
+      nav: (st2, n) => st2 === 176 && n >= 104 && n <= 111 ? n - 104 : -1,
       led: (slot, c) => SYX(0, 32, 41, 2, 24, 11, note10(slot), ...c.map((v) => v >> 2))
     },
     {
@@ -343,8 +406,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       size: 64,
       init: () => [[176, 0, 0]],
       exit: () => [[176, 0, 0]],
-      slot: (st, n) => st !== 144 || (n & 15) > 7 ? -1 : (n >> 4) * 8 + (n & 15),
-      nav: (st, n) => st === 176 && n >= 104 && n <= 111 ? n - 104 : -1,
+      slot: (st2, n) => st2 !== 144 || (n & 15) > 7 ? -1 : (n >> 4) * 8 + (n & 15),
+      nav: (st2, n) => st2 === 176 && n >= 104 && n <= 111 ? n - 104 : -1,
       led: (slot, _c, lit, off) => [144, (slot >> 3) * 16 + (slot & 7), off ? 12 : lit ? 60 : 28]
     },
     {
@@ -353,7 +416,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       re: /APC mini mk2/i,
       size: 64,
       slot: apcSlot,
-      nav: (st, n) => st === 144 && n >= 100 && n <= 107 ? n - 100 : -1,
+      nav: (st2, n) => st2 === 144 && n >= 100 && n <= 107 ? n - 100 : -1,
       led: (slot, c) => {
         const n = apcNote(slot);
         return SYX(71, 127, 79, 36, 0, 8, n, n, ...c.flatMap(bi));
@@ -365,7 +428,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       re: /APC mini/i,
       size: 64,
       slot: apcSlot,
-      nav: (st, n) => st === 144 && n >= 64 && n <= 71 ? n - 64 : -1,
+      nav: (st2, n) => st2 === 144 && n >= 64 && n <= 71 ? n - 64 : -1,
       led: (slot, _c, lit, off) => [144, apcNote(slot), off ? 0 : lit ? 1 : 5]
     },
     {
@@ -374,7 +437,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       name: "Pioneer DJ / AlphaTheta DDJ",
       re: /DDJ-/i,
       size: 16,
-      raw: (st, n) => n > 7 ? -1 : st === 151 ? n : st === 153 ? n + 8 : -1,
+      raw: (st2, n) => n > 7 ? -1 : st2 === 151 ? n : st2 === 153 ? n + 8 : -1,
       led: (slot, _c, lit) => [slot < 8 ? 151 : 153, slot & 7, lit ? 127 : 0]
     }
   ];
@@ -382,14 +445,14 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     id: "gm",
     name: "Pad MIDI standar (nada 36 sampai 51)",
     size: 16,
-    slot: (st, n) => st === 144 ? padFromGm(n) : -1
+    slot: (st2, n) => st2 === 144 ? padFromGm(n) : -1
   };
   var profileFor = (name) => PROFILES.find((p) => p.re.test(name)) || GENERIC;
   function decode(profile, learn, bytes) {
-    const st = bytes[0], hi = st & 240, n = bytes[1], v = bytes[2] ?? 0;
+    const st2 = bytes[0], hi = st2 & 240, n = bytes[1], v = bytes[2] ?? 0;
     if (hi !== 128 && hi !== 144 && hi !== 176) return null;
     const on = hi === 128 ? false : v > 0;
-    const norm = hi === 128 ? st | 16 : st;
+    const norm = hi === 128 ? st2 | 16 : st2;
     if (learn) {
       const s = learn[`${norm}:${n}`];
       if (s === void 0) {
@@ -420,8 +483,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
   // src/engine.js
   var TRIGGER_MS = 40;
   var Engine = class {
-    constructor({ midi: midi2, audio: audio2, project: project2, deck: deck2, now = () => performance.now() }) {
-      Object.assign(this, { midi: midi2, audio: audio2, project: project2, deck: deck2, now });
+    constructor({ midi: midi2, audio: audio2, project: project2, deck: deck2, clock: clock2, now = () => performance.now() }) {
+      Object.assign(this, { midi: midi2, audio: audio2, project: project2, deck: deck2, clock: clock2, now });
       this.bank = 0;
       this.held = /* @__PURE__ */ new Map();
       this.down = /* @__PURE__ */ new Map();
@@ -443,6 +506,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     setProject(p) {
       this.panic();
       this.project = p;
+      if (this.clock) this.clock.project = p;
       this.reindex();
       this.portsChanged();
     }
@@ -520,7 +584,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       if (this.on.monitor && this.outs.length) this.emit("monitor", "out", "Aplikasi", bytes);
     }
     start(k, b, p, vel, t) {
-      var _a2, _b2;
+      var _a2, _b2, _c;
       const d = this.project.banks[b].pads[p];
       if (d.md) (_a2 = this.deck) == null ? void 0 : _a2.act(d.md, true);
       this.out(this.message(b, p, true, vel));
@@ -532,18 +596,48 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
         }
       }
       this.down.set(k, { n: 1, off: this.message(b, p, false, 0), md: d.md });
-      if (d.sound && this.project.sound) (_b2 = this.audio) == null ? void 0 : _b2.play(k, d, vel);
+      if (d.sound && this.project.sound) {
+        if (d.sound.startsWith("p:")) (_b2 = this.clock) == null ? void 0 : _b2.launch(k, d, vel);
+        else (_c = this.audio) == null ? void 0 : _c.play(k, d, vel);
+      }
+    }
+    // Dipanggil sequencer dan note repeat. Suara dijadwalkan tepat, pesan MIDI dan lampu menyusul di waktunya.
+    pulse(k, vel, t, len, ok) {
+      var _a2;
+      const [b, p] = k.split(":").map(Number), d = this.project.banks[b].pads[p], loop2 = (_a2 = d.sound) == null ? void 0 : _a2.startsWith("p:");
+      if (d.sound && !loop2 && this.project.sound) {
+        this.audio.play("s:" + k, { ...d, mode: "hold" }, vel, t);
+        if (d.mode === "hold" || endless(d.sound)) this.audio.stop("s:" + k, t + len);
+      }
+      const on = this.message(b, p, true, vel), off = this.message(b, p, false, 0), wait = Math.max(0, (t - this.audio.now()) * 1e3);
+      setTimeout(() => {
+        var _a3;
+        if (ok ? !ok() : this.down.has(k)) return;
+        if (d.md) (_a3 = this.deck) == null ? void 0 : _a3.act(d.md, true);
+        this.out(on);
+        this.emit("paint", k, true);
+        setTimeout(() => {
+          var _a4;
+          if (d.md) (_a4 = this.deck) == null ? void 0 : _a4.act(d.md, false);
+          this.out(off);
+          this.emit("paint", k, !ok && this.lit(k));
+        }, Math.min(60, len * 700));
+      }, wait);
     }
     stop(k, fade) {
-      var _a2, _b2;
+      var _a2, _b2, _c;
       const s = this.down.get(k);
       if (!s) return;
       this.down.delete(k);
       if (s.md) (_a2 = this.deck) == null ? void 0 : _a2.act(s.md, false);
       this.out(s.off);
-      if (fade) (_b2 = this.audio) == null ? void 0 : _b2.stop(k);
+      if (fade) {
+        (_b2 = this.audio) == null ? void 0 : _b2.stop(k);
+        (_c = this.clock) == null ? void 0 : _c.unlaunch(k);
+      }
     }
     hit(b, p, vel, src, t) {
+      var _a2, _b2;
       if (!(b >= 0 && b < BANKS && p >= 0 && p < PADS)) return;
       if (this.held.has(src)) this.release(src);
       const k = `${b}:${p}`, d = this.project.banks[b].pads[p];
@@ -551,6 +645,14 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       if (d.mode === "toggle") {
         if (this.toggled.delete(k)) this.stop(k, true);
         else {
+          if (d.choke) for (const o of [...this.toggled]) {
+            const [ob, op] = o.split(":");
+            if (this.project.banks[ob].pads[op].choke === d.choke) {
+              this.toggled.delete(o);
+              this.stop(o, true);
+              this.paint(o);
+            }
+          }
           this.toggled.add(k);
           this.start(k, b, p, vel, t);
         }
@@ -568,12 +670,21 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
         if (s) s.n++;
         else this.start(k, b, p, vel, t);
       }
+      if (d.sound && !d.sound.startsWith("p:") && d.mode !== "toggle") {
+        (_a2 = this.clock) == null ? void 0 : _a2.record(k, vel);
+        if ((_b2 = this.clock) == null ? void 0 : _b2.repeat) this.clock.roll(src, (at, len) => {
+          this.audio.stop(k, at);
+          this.pulse(k, vel, at, len, () => this.clock.rolls.has(src));
+        });
+      }
       this.paint(k);
     }
     release(src) {
+      var _a2;
       const k = this.held.get(src);
       if (k === void 0) return;
       this.held.delete(src);
+      if ((_a2 = this.clock) == null ? void 0 : _a2.unroll(src)) this.audio.cancel("s:" + k);
       if (!this.toggled.has(k) && !this.timers.has(k)) {
         const s = this.down.get(k);
         if (s && --s.n <= 0) this.stop(k, true);
@@ -623,7 +734,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       this.refreshLeds();
     }
     panic() {
-      var _a2;
+      var _a2, _b2;
       for (const t of this.timers.values()) clearTimeout(t);
       this.timers.clear();
       this.held.clear();
@@ -631,7 +742,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       for (const k of [...this.down.keys()]) this.stop(k, true);
       for (let c = 0; c < 16; c++) this.out([176 | c, 123, 0]);
       this.fb.clear();
-      (_a2 = this.audio) == null ? void 0 : _a2.stopAll();
+      (_a2 = this.clock) == null ? void 0 : _a2.stopAll();
+      (_b2 = this.audio) == null ? void 0 : _b2.stopAll();
       this.emit("repaint");
       this.refreshLeds();
     }
@@ -658,11 +770,11 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
           }
         };
         if (learn && Object.keys(learn).length) {
-          const wide = Object.values(learn).some((s) => s > 15 && s < 64);
+          const wide2 = Object.values(learn).some((s) => s > 15 && s < 64);
           for (const [key, slot] of Object.entries(learn)) {
-            const [st, n] = key.split(":").map(Number);
-            const on = slot >= 64 ? slot - 64 === this.bank : this.lit(locate(slot, wide ? 64 : 16, this.bank).join(":"));
-            put(key, on, () => [st, n, on ? 127 : 0]);
+            const [st2, n] = key.split(":").map(Number);
+            const on = slot >= 64 ? slot - 64 === this.bank : this.lit(locate(slot, wide2 ? 64 : 16, this.bank).join(":"));
+            put(key, on, () => [st2, n, on ? 127 : 0]);
           }
         } else if (profile.led) for (let s = 0; s < profile.size; s++) {
           const [b, p] = locate(s, profile.size, this.bank), k = `${b}:${p}`, lit = this.lit(k);
@@ -684,73 +796,461 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     }
   };
 
-  // src/audio.js
+  // src/sounds.js
   var TAU = Math.PI * 2;
-  var env = (t, a, d) => t < a ? t / a : Math.exp(-(t - a) / d);
+  var sin = (p) => Math.sin(TAU * p);
+  var exp = Math.exp;
+  var env = (t, a, d) => t < a ? t / a : exp(-(t - a) / d);
+  var saw = (x) => 2 * (x - Math.floor(x + 0.5));
+  var sqr = (x, w = 0.5) => x - Math.floor(x) < w ? 1 : -1;
+  var tanh = Math.tanh;
+  var st = (n) => Math.pow(2, n / 12);
   var seed = 7;
   var noise = () => (seed = seed * 16807 % 2147483647) / 10737418235e-1 - 1;
-  var saw = (x) => 2 * (x - Math.floor(x + 0.5));
-  function sweep(sr, len, fn) {
-    const out = new Float32Array(Math.floor(sr * len));
-    let ph = 0;
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sr, [f, g] = fn(t);
-      ph += f / sr;
-      out[i] = g(ph, t);
+  function gen(sr, len, fn) {
+    const o = new Float32Array(Math.floor(sr * len));
+    for (let i = 0; i < o.length; i++) o[i] = fn(i / sr, i);
+    return o;
+  }
+  function osc(sr, len, f, g) {
+    let p = 0;
+    return gen(sr, len, (t) => {
+      p += f(t) / sr;
+      return g(p, t);
+    });
+  }
+  var add = (...l) => {
+    const o = new Float32Array(Math.max(...l.map((x) => x.length)));
+    for (const x of l) for (let i = 0; i < x.length; i++) o[i] += x[i];
+    return o;
+  };
+  var mul = (b, k) => b.map((v) => v * k);
+  function svf(sr, buf, cut, res, mode2) {
+    let a = 0, b = 0;
+    const k = 1 / res, o = new Float32Array(buf.length);
+    for (let i = 0; i < buf.length; i++) {
+      const f = typeof cut === "function" ? cut(i / sr) : cut, g = Math.tan(Math.PI * Math.min(f, sr * 0.45) / sr);
+      const v1 = (a + g * (buf[i] - b)) / (1 + g * (g + k)), v2 = b + g * v1;
+      a = 2 * v1 - a;
+      b = 2 * v2 - b;
+      o[i] = mode2 === "lp" ? v2 : mode2 === "bp" ? v1 * k : buf[i] - k * v1 - v2;
+    }
+    return o;
+  }
+  var hiss = (sr, len, a, d) => gen(sr, len, (t) => noise() * env(t, a, d));
+  var kick = (f0, sweep, rate, dec, len, click = 0.3, drive = 1.2) => (sr) => add(
+    osc(sr, len, (t) => f0 + sweep * exp(-t * rate), (p, t) => tanh(sin(p) * drive) * env(t, 15e-4, dec)),
+    mul(svf(sr, hiss(sr, 0.03, 5e-4, 4e-3), 2600, 0.8, "hp"), click)
+  );
+  var snare = (f, body, tail, tone, bright) => (sr) => add(
+    osc(sr, 0.35, (t) => f + f * 0.6 * exp(-t * 55), (p, t) => (sin(p) + 0.5 * sin(p * 1.58)) * tone * env(t, 1e-3, body)),
+    mul(svf(sr, hiss(sr, 0.45, 1e-3, tail), bright, 0.8, "hp"), 0.8)
+  );
+  var clap = (tail, f) => (sr) => svf(sr, gen(sr, 0.45, (t) => noise() * (t < 0.033 ? exp(-(t % 0.011) * 230) : exp(-(t - 0.033) / tail))), f, 1.1, "bp").map((v) => v * 2);
+  var METAL = [2, 3, 4.16, 5.43, 6.79, 8.21];
+  var hat = (dec, len, cut, f = 540) => (sr) => svf(sr, gen(sr, len, (t) => (METAL.reduce((s, m) => s + sqr(t * f * m), 0) * 0.13 + noise() * 0.45) * env(t, 8e-4, dec)), cut, 0.8, "hp");
+  var drum = (f, bend, rate, dec, slap = 0, over = 1.51) => (sr) => add(
+    osc(sr, Math.min(1, dec * 7), (t) => f + bend * exp(-t * rate), (p, t) => (sin(p) + 0.28 * sin(p * over) * exp(-t * 30)) * env(t, 1e-3, dec)),
+    mul(svf(sr, hiss(sr, 0.05, 5e-4, 8e-3), 1800, 1.2, "bp"), slap)
+  );
+  var block = (f, r, dec) => (sr) => osc(sr, dec * 9, () => f, (p, t) => (sin(p) + 0.6 * sin(p * r)) * env(t, 5e-4, dec));
+  var bass = (shape, cut, res, dec, len = 1.2, f = 55) => (sr) => svf(sr, osc(sr, len, () => f, (p, t) => shape(p, t) * env(t, 4e-3, dec) * Math.min(1, (len - t) * 40)), cut, res, "lp").map((v) => tanh(v * 1.5));
+  var chord = (notes, wave, { a = 4e-3, d = 0.4, len = 1.6, cut = 3e3, res = 0.8, root = 220, det = 6e-3 } = {}) => (sr) => [-1, 1].map((side) => svf(sr, gen(sr, len, (t) => notes.reduce((s, n, i) => {
+    const f = root * st(n);
+    return s + wave(t * f * (1 + side * det) + i * 0.13, t) + 0.6 * wave(t * f * (1 - side * det * 0.6) + i * 0.31, t);
+  }, 0) / notes.length * env(t, a, d) * Math.min(1, (len - t) * 25)), cut, res, "lp"));
+  var fm = (ratio, index, idec, { d = 0.5, len = 1.5, root = 220, a = 2e-3, notes = [0] } = {}) => (sr) => gen(sr, len, (t) => notes.reduce((s, n) => {
+    const f = root * st(n);
+    return s + sin(t * f + index * exp(-t / idec) * sin(t * f * ratio) / TAU);
+  }, 0) / notes.length * env(t, a, d) * Math.min(1, (len - t) * 30));
+  var organ = (p) => (sin(p) + 0.6 * sin(p * 2) + 0.35 * sin(p * 3) + 0.2 * sin(p * 4)) * 0.6;
+  var wide = (make) => (sr) => {
+    const m = make(sr), n = Math.floor(sr * 0.011), r = new Float32Array(m.length);
+    for (let i = 0; i < m.length; i++) r[i] = m[i] * 0.55 + (i >= n ? m[i - n] : 0) * 0.55;
+    return [m, r];
+  };
+  var LONG = 1 << 18;
+  function ifft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let b = n >> 1;
+      for (; j & b; b >>= 1) j ^= b;
+      j ^= b;
+      if (i < j) {
+        let t = re[i];
+        re[i] = re[j];
+        re[j] = t;
+        t = im[i];
+        im[i] = im[j];
+        im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const h2 = len >> 1, c = new Float64Array(h2), s = new Float64Array(h2);
+      for (let k = 0; k < h2; k++) {
+        c[k] = Math.cos(TAU * k / len);
+        s[k] = Math.sin(TAU * k / len);
+      }
+      for (let i = 0; i < n; i += len) for (let k = 0; k < h2; k++) {
+        const a = i + k, b = a + h2, x = re[b] * c[k] - im[b] * s[k], y = re[b] * s[k] + im[b] * c[k];
+        re[b] = re[a] - x;
+        im[b] = im[a] - y;
+        re[a] += x;
+        im[a] += y;
+      }
+    }
+  }
+  var drone = (notes, amp, width) => (sr) => even(spread(sr, notes, amp, width, 0.45));
+  function spread(sr, notes, amp, width, blend) {
+    const mag = new Float64Array(LONG / 2), hz = sr / LONG;
+    for (const [semi, vol] of notes) for (let h2 = 1; h2 < 90; h2++) {
+      const f = 130.813 * st(semi) * h2;
+      if (f > 11e3) break;
+      const g = vol * amp(h2, f);
+      if (g < 1e-4) continue;
+      const w = Math.max(0.35, (Math.pow(2, width / 1200) - 1) * f * Math.pow(h2, -0.2)) / hz, c = f / hz;
+      for (let k = Math.max(1, Math.floor(c - w * 3)); k <= c + w * 3; k++) mag[k] += g * exp(-(((k - c) / w) ** 2)) / Math.sqrt(w);
+    }
+    const re = new Float64Array(LONG), im = new Float64Array(LONG);
+    for (let k = 1; k < LONG / 2; k++) if (mag[k]) {
+      const a = TAU * (noise() + 1) / 2, b = TAU * (noise() + 1) / 2, m = mag[k];
+      re[k] = m * (Math.cos(a) - Math.sin(b));
+      im[k] = m * (Math.sin(a) + Math.cos(b));
+      re[LONG - k] = m * (Math.cos(a) + Math.sin(b));
+      im[LONG - k] = m * (Math.cos(b) - Math.sin(a));
+    }
+    ifft(re, im);
+    return [Float32Array.from(re, (v, i) => v + blend * im[i]), Float32Array.from(im, (v, i) => v + blend * re[i])];
+  }
+  function even(out) {
+    const N = 64, B = LONG / N, e = Array.from({ length: N }, (_, b) => {
+      let s = 0;
+      for (let i = b * B; i < (b + 1) * B; i++) s += out[0][i] ** 2 + out[1][i] ** 2;
+      return s;
+    });
+    const g = e.map((_, b) => {
+      let s = 0, w = 0;
+      for (let k = -4; k <= 4; k++) {
+        const q = exp(-k * k / 5);
+        s += q * e[(b + k + N) % N];
+        w += q;
+      }
+      return Math.pow(s / w, -0.42);
+    });
+    for (const c of out) for (let i = 0; i < LONG; i++) {
+      const x = i / B - 0.5 + N, b = Math.floor(x), f = x - b;
+      c[i] *= g[b % N] * (1 - f) + g[(b + 1) % N] * f;
     }
     return out;
   }
-  function high(buf, k) {
-    let lo = 0;
-    for (let i = 0; i < buf.length; i++) {
-      lo += (buf[i] - lo) * k;
-      buf[i] -= lo;
+  var layered = (notes, layers) => (sr) => {
+    const out = [new Float32Array(LONG), new Float32Array(LONG)];
+    for (const { amp, width, vol = 1, move = null, notes: own, rate = 1, depth = 1, sharp = 1 } of layers) {
+      const s = spread(sr, own || notes, amp, width, 0.2);
+      let e = 0;
+      for (const c of s) for (let i = 0; i < LONG; i += 7) e += c[i] * c[i];
+      const k = vol / Math.sqrt(e * 7 / LONG / 2);
+      s.forEach((c, ch) => {
+        for (let i = 0; i < LONG; i++) out[ch][i] += c[i] * k * (move === null ? 1 : 1 - depth + depth * Math.pow(0.5 - 0.5 * Math.cos(TAU * (rate * i / LONG + move + ch * 0.18)), sharp));
+      });
     }
-    return buf;
-  }
-  var hiss = (sr, len, d, k) => high(sweep(sr, len, (t) => [0, () => noise() * env(t, 1e-3, d)]), k);
-  var SOUNDS = {
-    kick: ["Kick", (sr) => sweep(sr, 0.45, (t) => [46 + 190 * Math.exp(-t * 34), (p) => Math.sin(TAU * p) * env(t, 1e-3, 0.13)])],
-    snare: ["Snare", (sr) => {
-      const n = hiss(sr, 0.28, 0.07, 0.25);
-      return sweep(sr, 0.28, (t) => [185 + 90 * Math.exp(-t * 60), (p) => Math.sin(TAU * p) * 0.55 * env(t, 1e-3, 0.05)]).map((v, i) => v + n[i] * 0.75);
-    }],
-    clap: ["Clap", (sr) => high(sweep(sr, 0.3, (t) => [0, () => noise() * (t < 0.03 ? Math.exp(-(t % 0.01) * 260) : Math.exp(-(t - 0.03) / 0.06))]), 0.2)],
-    hatc: ["Hat tutup", (sr) => hiss(sr, 0.09, 0.018, 0.75).map((v) => v * 1.3)],
-    hato: ["Hat buka", (sr) => hiss(sr, 0.45, 0.13, 0.75).map((v) => v * 1.2)],
-    rim: ["Rim", (sr) => sweep(sr, 0.08, (t) => [1720, (p) => (Math.sin(TAU * p) + Math.sin(TAU * p * 0.47)) * 0.5 * env(t, 5e-4, 0.012)])],
-    tomlo: ["Tom rendah", (sr) => sweep(sr, 0.5, (t) => [88 + 60 * Math.exp(-t * 18), (p) => Math.sin(TAU * p) * env(t, 1e-3, 0.14)])],
-    tomhi: ["Tom tinggi", (sr) => sweep(sr, 0.4, (t) => [160 + 90 * Math.exp(-t * 20), (p) => Math.sin(TAU * p) * env(t, 1e-3, 0.1)])],
-    crash: ["Crash", (sr) => hiss(sr, 1.6, 0.45, 0.55)],
-    shaker: ["Shaker", (sr) => hiss(sr, 0.14, 0.03, 0.6).map((v, i) => v * Math.min(1, i / (sr * 0.02)))],
-    cowbell: ["Cowbell", (sr) => sweep(sr, 0.35, (t) => [540, (p) => (Math.sign(Math.sin(TAU * p)) + Math.sign(Math.sin(TAU * p * 1.48))) * 0.28 * env(t, 1e-3, 0.08)])],
-    bass: ["Bass", (sr) => sweep(sr, 1.4, (t) => [55, (p) => Math.tanh((Math.sin(TAU * p) + 0.5 * saw(p) * Math.exp(-t * 5)) * 1.6) * 0.75 * env(t, 3e-3, 0.6)])],
-    chord: ["Chord", (sr) => sweep(sr, 1.4, (t) => [220, (p) => [1, 1.1892, 1.4983, 1.7818].reduce((s, r) => s + saw(p * r) + saw(p * r * 1.006), 0) * 0.13 * env(t, 4e-3, 0.4)])],
-    siren: ["Sirene", (sr) => sweep(sr, 3, (t) => [760 + 330 * Math.sin(TAU * 2.2 * t), (p) => Math.sin(TAU * p) * 0.55 * Math.min(1, t * 90, (3 - t) * 20)])],
-    laser: ["Laser", (sr) => sweep(sr, 0.4, (t) => [180 + 3200 * Math.exp(-t * 13), (p) => saw(p) * 0.5 * env(t, 1e-3, 0.12)])],
-    horn: ["Horn", (sr) => sweep(sr, 0.9, (t) => [312 - 18 * Math.exp(-t * 30), (p) => Math.tanh((saw(p) + saw(p * 1.26) + saw(p * 1.5)) * 0.9) * 0.5 * Math.min(1, t * 120, (0.9 - t) * 9)])],
-    riser: ["Riser", (sr) => sweep(sr, 3, (t) => [140 * Math.pow(2, t * 1.4), (p) => (saw(p) * 0.35 + noise() * 0.25 * (t / 3)) * (0.25 + t / 4) * Math.min(1, (3 - t) * 40)])]
+    return even(out);
   };
+  var soft = (cut, slope) => (h2, f) => Math.pow(h2, -1.1) / (1 + Math.pow(f / cut, slope));
+  var peak = (f, c, w) => exp(-(((f - c) / w) ** 2));
+  var airy = (c, w) => (h2, f) => Math.pow(h2, -0.35) * peak(f, c, w);
+  var vowel = (forms) => (h2, f) => Math.pow(h2, -0.3) * (0.05 / (1 + (f / 700) ** 2) + forms.reduce((s, [c, w, a]) => s + a * peak(f, c, w), 0));
+  var bowed = (cut) => (h2, f) => Math.pow(h2, -0.85) * (1 + 0.5 * peak(f, 480, 160) + 0.7 * peak(f, 1250, 380) + 0.4 * peak(f, 2900, 700)) / (1 + Math.pow(f / cut, 2.4));
+  var sawpulse = (cut, slope) => (h2, f) => (1 / h2 + (h2 % 2 ? 0.6 / h2 : 0)) / (1 + Math.pow(f / cut, slope));
+  var OCT = [[0, 1], [12, 0.45], [-12, 0.4]];
+  var OPEN = [[-12, 0.8], [0, 1], [7, 0.55], [12, 0.6]];
+  var bellTone = (f, parts, len) => (sr) => gen(sr, len, (t) => parts.reduce((s, [r, a, d]) => s + a * sin(t * f * r) * exp(-t / d), 0) * Math.min(1, t / 2e-3, (len - t) * 4));
+  var MIN7 = [0, 3, 7, 10];
+  var MAJ7 = [0, 4, 7, 11];
+  var MIN = [0, 3, 7, 12];
+  var L = [
+    // Kick
+    ["kick", "Kick", "Kick", kick(46, 190, 34, 0.13, 0.5)],
+    ["kick-house", "Kick house", "Kick", kick(50, 230, 42, 0.17, 0.55, 0.45, 1.6)],
+    ["kick-techno", "Kick techno", "Kick", kick(44, 260, 30, 0.2, 0.6, 0.25, 2.6)],
+    ["kick-808", "Kick 808", "Kick", kick(43, 90, 22, 0.42, 1.6, 0.12, 1.3)],
+    ["kick-dnb", "Kick DnB", "Kick", kick(58, 320, 60, 0.09, 0.35, 0.6, 2)],
+    ["kick-lofi", "Kick lo-fi", "Kick", (sr) => svf(sr, kick(52, 120, 28, 0.12, 0.4, 0.2, 2)(sr), 1400, 0.7, "lp")],
+    ["kick-empuk", "Kick empuk", "Kick", kick(48, 80, 20, 0.15, 0.5, 0.05, 1)],
+    // Snare dan clap
+    ["snare", "Snare", "Snare", snare(185, 0.05, 0.075, 0.6, 1500)],
+    ["snare-tebal", "Snare tebal", "Snare", snare(160, 0.09, 0.12, 0.85, 900)],
+    ["snare-dnb", "Snare DnB", "Snare", snare(210, 0.06, 0.09, 0.9, 1900)],
+    ["snare-trap", "Snare trap", "Snare", snare(230, 0.03, 0.13, 0.45, 2600)],
+    ["snare-lofi", "Snare lo-fi", "Snare", (sr) => svf(sr, snare(175, 0.06, 0.07, 0.7, 700)(sr), 3800, 0.7, "lp")],
+    ["clap", "Clap", "Snare", clap(0.07, 1300)],
+    ["clap-lebar", "Clap lebar", "Snare", wide(clap(0.13, 1500))],
+    ["snap", "Snap", "Snare", clap(0.025, 2300)],
+    ["rim", "Rim", "Snare", block(1720, 0.47, 0.012)],
+    // Hi-hat dan cymbal
+    ["hatc", "Hat tutup", "Hat", hat(0.02, 0.1, 7e3)],
+    ["hato", "Hat buka", "Hat", hat(0.14, 0.5, 6500)],
+    ["hat-tipis", "Hat tipis", "Hat", hat(0.012, 0.07, 9500, 700)],
+    ["hat-trap", "Hat trap", "Hat", hat(0.028, 0.12, 8200, 620)],
+    ["hat-lofi", "Hat lo-fi", "Hat", (sr) => svf(sr, hat(0.03, 0.14, 4500)(sr), 8e3, 0.7, "lp")],
+    ["ride", "Ride", "Hat", (sr) => add(hat(0.4, 1.3, 5200, 480)(sr), mul(block(3120, 1.34, 0.08)(sr), 0.12))],
+    ["crash", "Crash", "Hat", wide(hat(0.5, 1.8, 3800, 430))],
+    // Perkusi
+    ["shaker", "Shaker", "Perkusi", (sr) => svf(sr, gen(sr, 0.14, (t) => noise() * Math.min(1, t / 0.02) * exp(-t / 0.035)), 6e3, 1, "bp").map((v) => v * 2)],
+    ["tamborin", "Tamborin", "Perkusi", hat(0.06, 0.25, 7600, 910)],
+    ["cowbell", "Cowbell", "Perkusi", (sr) => svf(sr, gen(sr, 0.4, (t) => (sqr(t * 540) + sqr(t * 800)) * 0.4 * env(t, 1e-3, 0.09)), 1400, 1.2, "bp").map((v) => v * 1.6)],
+    ["tomlo", "Tom rendah", "Perkusi", drum(88, 60, 18, 0.14, 0.1)],
+    ["tomhi", "Tom tinggi", "Perkusi", drum(160, 90, 20, 0.1, 0.1)],
+    ["conga", "Conga", "Perkusi", drum(205, 30, 40, 0.11, 0.35)],
+    ["conga-slap", "Conga slap", "Perkusi", drum(320, 60, 60, 0.04, 1.1)],
+    ["bongo", "Bongo", "Perkusi", drum(410, 50, 50, 0.06, 0.4)],
+    ["clave", "Clave", "Perkusi", block(2480, 1.01, 0.02)],
+    ["woodblock", "Woodblock", "Perkusi", block(920, 1.52, 0.022)],
+    // Kendang: dasar synth yang meniru ketipung dan kendang koplo
+    ["kendang-dang", "Kendang dang", "Kendang", drum(118, 55, 14, 0.2, 0.2)],
+    ["kendang-dut", "Kendang dut", "Kendang", (sr) => osc(sr, 0.55, (t) => 78 + 62 * Math.min(1, t * 7), (p, t) => tanh(sin(p) * 1.5) * env(t, 3e-3, 0.17))],
+    ["kendang-tak", "Kendang tak", "Kendang", drum(520, 90, 70, 0.035, 1.2)],
+    ["kendang-tung", "Kendang tung", "Kendang", drum(265, 25, 30, 0.13, 0.25)],
+    ["kendang-pak", "Kendang pak", "Kendang", drum(330, 120, 80, 0.025, 1.7)],
+    ["ketipung", "Ketipung", "Kendang", drum(390, 40, 35, 0.075, 0.5)],
+    // Bass
+    ["bass", "Bass", "Bass", bass((p, t) => sin(p) + 0.5 * saw(p) * exp(-t * 5), 900, 0.8, 0.6, 1.4)],
+    ["bass-sub", "Bass sub", "Bass", bass((p) => sin(p) + 0.12 * sin(p * 2), 400, 0.7, 0.9, 1.6)],
+    ["bass-808", "Bass 808", "Bass", (sr) => osc(sr, 1.8, (t) => 55 + 60 * exp(-t * 45), (p, t) => tanh(sin(p) * 2.2) * 0.85 * env(t, 2e-3, 0.7) * Math.min(1, (1.8 - t) * 20))],
+    ["bass-pluck", "Bass pluck", "Bass", bass((p) => saw(p) * 0.6 + sqr(p) * 0.4, (t) => 180 + 2200 * exp(-t * 16), 2, 0.22, 0.8)],
+    ["bass-acid", "Bass acid", "Bass", bass((p) => saw(p), (t) => 220 + 2600 * exp(-t * 11), 7, 0.28, 0.8)],
+    ["bass-reese", "Bass reese", "Bass", bass((p, t) => (saw(p) + saw(p * 1.008) + saw(p * 0.493 + 0.2 * sin(t * 0.7))) * 0.45, 720, 1.2, 1.2, 1.8)],
+    ["bass-koplo", "Bass koplo", "Bass", bass((p) => sin(p) + 0.4 * sin(p * 2) + 0.2 * saw(p), (t) => 300 + 900 * exp(-t * 20), 1.2, 0.3, 0.9)],
+    // Akor dan kunci
+    ["chord", "Chord", "Akor", chord(MIN7, saw, { d: 0.4 })],
+    ["stab-house", "Stab house", "Akor", chord(MIN7, saw, { d: 0.14, len: 0.6, cut: (t) => 700 + 4200 * exp(-t * 14), res: 1.3 })],
+    ["stab-techno", "Stab techno", "Akor", chord([0, 3, 7], saw, { d: 0.11, len: 0.5, cut: (t) => 400 + 2400 * exp(-t * 18), res: 3 })],
+    ["stab-mayor", "Stab mayor", "Akor", chord(MAJ7, saw, { d: 0.18, len: 0.7, cut: 2600 })],
+    ["piano-house", "Piano house", "Akor", fm(1, 2.4, 0.12, { notes: MIN, d: 0.35, len: 1.2 })],
+    ["organ", "Organ", "Akor", chord(MIN, organ, { d: 0.7, len: 1.4, cut: 5e3, det: 2e-3 })],
+    ["rhodes", "Rhodes", "Akor", fm(14, 0.5, 0.05, { notes: MIN7, d: 0.8, len: 2.2 })],
+    ["rhodes-mayor", "Rhodes mayor", "Akor", fm(14, 0.5, 0.05, { notes: MAJ7, d: 0.8, len: 2.2 })],
+    ["pad-hangat", "Pad hangat", "Akor", chord(MIN7, saw, { a: 0.35, d: 2.4, len: 3.6, cut: 1100 })],
+    ["pad-cerah", "Pad cerah", "Akor", chord(MAJ7, saw, { a: 0.25, d: 2.4, len: 3.6, cut: 2600 })],
+    // Melodi: satu nada, dasar A
+    ["pluck", "Pluck", "Melodi", chord([0], saw, { d: 0.16, len: 0.7, cut: (t) => 600 + 5200 * exp(-t * 18), res: 1.4, root: 440 })],
+    ["bell", "Bell", "Melodi", fm(3.5, 2.2, 0.35, { root: 440, d: 0.55, len: 1.8 })],
+    ["lead", "Lead", "Melodi", chord([0], (p) => sqr(p, 0.42) * 0.6 + saw(p) * 0.4, { a: 0.01, d: 0.6, len: 1.1, cut: 3400, root: 440 })],
+    ["suling", "Suling", "Melodi", (sr) => osc(sr, 1.2, (t) => 440 * (1 + 6e-3 * sin(5.4 * t) * Math.min(1, t * 4)), (p, t) => (sin(p) + 0.18 * sin(p * 2) + noise() * 0.05) * Math.min(1, t * 22, (1.2 - t) * 9) * 0.7)],
+    ["kalimba", "Kalimba", "Melodi", fm(5.4, 1.1, 0.03, { root: 440, d: 0.3, len: 1.1 })],
+    ["orgen", "Orgen tunggal", "Melodi", chord([0], (p, t) => organ(p) * (1 + 0.12 * sin(6 * t)), { a: 8e-3, d: 1, len: 1, cut: 5200, root: 440, det: 3e-3 })],
+    // Efek
+    ["siren", "Sirene", "Efek", (sr) => osc(sr, 3, (t) => 760 + 330 * sin(2.2 * t), (p, t) => sin(p) * 0.55 * Math.min(1, t * 90, (3 - t) * 20))],
+    ["laser", "Laser", "Efek", (sr) => osc(sr, 0.4, (t) => 180 + 3200 * exp(-t * 13), (p, t) => saw(p) * 0.5 * env(t, 1e-3, 0.12))],
+    ["horn", "Horn", "Efek", wide((sr) => osc(sr, 0.9, (t) => 312 - 18 * exp(-t * 30), (p, t) => tanh((saw(p) + saw(p * 1.26) + saw(p * 1.5)) * 0.9) * 0.5 * Math.min(1, t * 120, (0.9 - t) * 9)))],
+    ["riser", "Riser", "Efek", wide((sr) => osc(sr, 3, (t) => 140 * Math.pow(2, t * 1.4), (p, t) => (saw(p) * 0.35 + noise() * 0.25 * (t / 3)) * (0.25 + t / 4) * Math.min(1, (3 - t) * 40)))],
+    ["riser-noise", "Riser noise", "Efek", wide((sr) => svf(sr, gen(sr, 4, (t) => noise() * Math.pow(t / 4, 1.6) * Math.min(1, (4 - t) * 60)), (t) => 300 * Math.pow(2, t * 1.35), 2.2, "bp").map((v) => v * 2.4))],
+    ["downlifter", "Downlifter", "Efek", wide((sr) => svf(sr, gen(sr, 3, (t) => noise() * exp(-t / 1.1) * Math.min(1, t * 300)), (t) => 9e3 * exp(-t * 1.5) + 120, 1.6, "bp").map((v) => v * 2))],
+    ["impact", "Impact", "Efek", wide((sr) => add(kick(34, 120, 14, 0.7, 2.6, 0.4, 2)(sr), mul(svf(sr, hiss(sr, 2.6, 2e-3, 0.6), 1400, 0.8, "lp"), 0.6)))],
+    ["sub-drop", "Sub drop", "Efek", (sr) => osc(sr, 2.2, (t) => 28 + 90 * exp(-t * 1.6), (p, t) => tanh(sin(p) * 1.4) * Math.min(1, t * 60, (2.2 - t) * 3))],
+    ["zap", "Zap", "Efek", (sr) => osc(sr, 0.18, (t) => 90 + 5200 * exp(-t * 45), (p, t) => sin(p) * env(t, 1e-3, 0.05))],
+    ["cymbal-balik", "Cymbal balik", "Efek", (sr) => {
+      const b = hat(0.5, 1.6, 3600, 430)(sr);
+      return Float32Array.from(b).reverse();
+    }],
+    ["vinyl-stop", "Vinyl stop", "Efek", (sr) => osc(sr, 0.9, (t) => 330 * Math.pow(Math.max(0, 1 - t / 0.9), 1.6), (p, t) => tanh((saw(p) + saw(p * 1.5)) * 0.8) * 0.6 * Math.min(1, (0.9 - t) * 12))],
+    ["scratch", "Scratch", "Efek", (sr) => svf(sr, gen(sr, 0.34, (t) => (noise() * 0.7 + saw(t * 180) * 0.5) * Math.abs(sin(t * 2.95))), (t) => 700 + 2600 * Math.abs(sin(t * 2.95)), 2.5, "bp").map((v) => v * 2)],
+    ["blip", "Blip", "Efek", (sr) => osc(sr, 0.09, () => 1320, (p, t) => sqr(p, 0.3) * 0.5 * env(t, 1e-3, 0.03))],
+    // Ibadah: pad panjang bernada C, dan beberapa bunyi pelengkap
+    ["ibadah-hangat", "Pad hangat ibadah", "Ibadah", drone(OPEN, soft(700, 2.2), 14)],
+    ["ibadah-shimmer", "Pad shimmer", "Ibadah", drone([...OPEN, [19, 0.3], [24, 0.6], [31, 0.28], [36, 0.3]], soft(1500, 1.8), 20)],
+    ["ibadah-suara", "Paduan suara", "Ibadah", drone([[0, 1], [7, 0.6], [12, 0.8], [19, 0.25]], (h2, f) => Math.pow(h2, -0.5) * (0.12 / (1 + (f / 900) ** 2) + peak(f, 620, 210) + 0.55 * peak(f, 1080, 220) + 0.2 * peak(f, 2650, 420)), 26)],
+    ["ibadah-organ", "Organ gereja", "Ibadah", drone([[-12, 0.7], [0, 1], [12, 0.7], [7, 0.3]], (h2, f) => ([0, 1, 0.75, 0.3, 0.5, 0.1, 0.18, 0.04, 0.22][h2] || 0) / (1 + (f / 3200) ** 2), 3)],
+    ["ibadah-string", "String lembut", "Ibadah", drone([[0, 1], [7, 0.5], [12, 0.85], [24, 0.25]], (h2, f) => Math.pow(h2, -0.9) / (1 + (f / 2300) ** 2), 18)],
+    ["ibadah-dalam", "Drone dalam", "Ibadah", drone([[-12, 1], [0, 0.6], [-5, 0.25]], soft(320, 2.4), 9)],
+    ["lonceng", "Lonceng gereja", "Ibadah", bellTone(261.63, [[0.5, 0.6, 2.6], [1, 1, 1.9], [1.19, 0.55, 1.3], [1.5, 0.35, 1], [2, 0.7, 0.9], [2.74, 0.3, 0.5], [3.76, 0.2, 0.3], [5.4, 0.12, 0.15]], 6)],
+    ["chime", "Chime", "Ibadah", wide((sr) => {
+      const o = new Float32Array(Math.floor(sr * 4));
+      for (let n = 0; n < 26; n++) {
+        const at = Math.floor(sr * (n * 0.055 + 4e-3 * noise())), f = 1500 * Math.pow(2, n / 13);
+        for (let i = at; i < o.length; i++) {
+          const t = (i - at) / sr;
+          if (t > 1.6) break;
+          o[i] += (sin(f * t) + 0.4 * sin(f * 2.76 * t)) * exp(-t / 0.35) * Math.min(1, t * 900);
+        }
+      }
+      return o;
+    })],
+    ["swell", "Swell simbal", "Ibadah", wide((sr) => svf(sr, gen(sr, 5, (t) => noise() * (t < 3 ? Math.pow(t / 3, 2.4) : exp(-(t - 3) / 0.7)) * (1 + 0.15 * sin(t * 13))), (t) => 2200 + 4200 * Math.min(1, t / 3), 0.7, "hp"))],
+    // Pad Pro: satu nada beserta oktafnya, jadi bisa dimainkan sebagai akor apa pun
+    ["pro-analog", "Analog mewah", "Pad Pro", layered(OCT, [{ amp: soft(650, 2.4), width: 12 }, { amp: soft(2100, 2.6), width: 19, vol: 0.55, move: 0.1 }, { amp: airy(3600, 1500), width: 26, vol: 0.12, move: 0.55 }])],
+    ["pro-string", "String sinematik", "Pad Pro", layered([[0, 1], [12, 0.7], [-12, 0.35]], [{ amp: bowed(2600), width: 17 }, { amp: bowed(4600), width: 24, vol: 0.5, move: 0.3 }, { amp: bowed(3400), width: 21, vol: 0.4, move: 0.8, notes: [[12, 1], [24, 0.5]] }])],
+    ["pro-koor", "Koor megah", "Pad Pro", layered([[0, 1], [12, 0.7]], [{ amp: vowel([[430, 110, 1], [820, 130, 0.45], [2500, 300, 0.08]]), width: 22 }, { amp: vowel([[720, 150, 1], [1150, 170, 0.6], [2800, 380, 0.2]]), width: 27, vol: 0.85, move: 0.15 }, { amp: airy(5200, 2200), width: 60, vol: 0.05, move: 0.6 }])],
+    ["pro-kaca", "Kaca berkilau", "Pad Pro", layered(OCT, [{ amp: soft(520, 2), width: 10 }, { amp: (h2, f) => ([0, 0.5, 0.8, 0.15, 0.9, 0.1, 0.25, 0.1, 0.7, 0, 0.1, 0, 0.2, 0, 0, 0, 0.35][h2] || 0) / (1 + (f / 4200) ** 2), width: 9, vol: 0.55, move: 0, notes: [[12, 1], [19, 0.18], [24, 0.7]] }, { amp: (h2) => h2 < 4 ? 1 / h2 : 0, width: 16, vol: 0.28, move: 0.5, notes: [[36, 1], [24, 0.8]] }])],
+    ["pro-udara", "Udara lembut", "Pad Pro", layered([[0, 1], [12, 0.6]], [{ amp: soft(480, 2), width: 14 }, { amp: airy(1700, 900), width: 85, vol: 0.32, move: 0.2 }, { amp: airy(4200, 1800), width: 110, vol: 0.12, move: 0.7 }])],
+    ["pro-sapuan", "Sapuan filter", "Pad Pro", layered(OCT, [{ amp: soft(420, 3), width: 13 }, { amp: airy(900, 420), width: 18, vol: 0.75, move: 0 }, { amp: airy(1900, 700), width: 20, vol: 0.55, move: 0.33 }, { amp: airy(3400, 1100), width: 22, vol: 0.3, move: 0.66 }])],
+    ["pro-brass", "Brass lembut", "Pad Pro", layered([[0, 1], [-12, 0.4], [12, 0.25]], [{ amp: (h2, f) => Math.pow(h2, -0.55) / (1 + Math.pow(f / 950, 3.2)), width: 10 }, { amp: (h2, f) => Math.pow(h2, -0.5) / (1 + Math.pow(f / 2e3, 3.5)), width: 13, vol: 0.5, move: 0.4 }])],
+    ["pro-malam", "Hangat malam", "Pad Pro", layered([[0, 1], [-12, 0.7], [12, 0.25]], [{ amp: soft(330, 2.6), width: 11 }, { amp: soft(900, 2.8), width: 17, vol: 0.4, move: 0.25 }])],
+    // Gaya keyboard: disintesis dari nol dengan meniru cara kerja synth klasiknya, bukan rekaman suara pabrik.
+    ["pro-r-chorus", "Chorus 80-an", "Gaya Roland", layered([[0, 1], [-12, 0.5]], [{ amp: sawpulse(1300, 2.6), width: 9 }, { amp: sawpulse(2600, 3), width: 21, vol: 0.6, move: 0, rate: 5, depth: 0.45 }, { amp: sawpulse(2600, 3), width: 21, vol: 0.45, move: 0.5, rate: 5, depth: 0.45, notes: [[12, 1]] }])],
+    ["pro-r-fantasi", "Lonceng fantasi", "Gaya Roland", layered(OCT, [{ amp: soft(800, 2.2), width: 15 }, { amp: airy(2400, 1100), width: 24, vol: 0.32, move: 0.2 }, { amp: vowel([[600, 160, 1], [1050, 200, 0.5]]), width: 24, vol: 0.4, move: 0.7 }]), { sound: "bell", semi: 3, gain: 0.4 }],
+    ["pro-r-hangat", "String analog hangat", "Gaya Roland", layered([[0, 1], [12, 0.6], [-12, 0.3]], [{ amp: soft(1200, 2), width: 20 }, { amp: bowed(2400), width: 28, vol: 0.55, move: 0.35 }])],
+    ["pro-y-fm", "FM kristal", "Gaya Yamaha", layered([[0, 1], [12, 0.5]], [{ amp: (h2) => [0, 1, 0.35, 0.22, 0.08, 0.1][h2] || 0, width: 7 }, { amp: (h2) => [0, 0, 0.2, 0.3, 0.5, 0.35, 0.2, 0.28, 0.12, 0.16][h2] || 0, width: 8, vol: 0.38, move: 0.1, rate: 2 }, { amp: (h2) => [0, 0, 0, 0, 0, 0.2, 0, 0.3, 0, 0.25, 0, 0.2, 0, 0.12][h2] || 0, width: 9, vol: 0.16, move: 0.6, rate: 3 }]), { sound: "rhodes-satu", semi: 3, gain: 0.3 }],
+    ["pro-y-brass", "Brass film", "Gaya Yamaha", layered([[0, 1], [-12, 0.55]], [{ amp: (h2, f) => Math.pow(h2, -0.75) / (1 + Math.pow(f / 1100, 2.8)), width: 13 }, { amp: (h2, f) => Math.pow(h2, -0.6) * (0.4 + peak(f, 1700, 600)) / (1 + Math.pow(f / 2600, 3)), width: 18, vol: 0.65, move: 0.1 }])],
+    ["pro-y-orkestra", "Orkestra bernapas", "Gaya Yamaha", layered([[0, 1], [12, 0.75], [-12, 0.45]], [{ amp: bowed(2200), width: 19 }, { amp: bowed(5200), width: 26, vol: 0.45, move: 0.2 }, { amp: airy(3800, 1700), width: 70, vol: 0.09, move: 0.65 }, { amp: vowel([[500, 140, 1], [900, 180, 0.4]]), width: 24, vol: 0.4, move: 0.8 }])],
+    ["pro-n-analog", "Analog jernih", "Gaya Nord", layered(OCT, [{ amp: (h2, f) => 1 / h2 / (1 + Math.pow(f / 1500, 3.4)), width: 8 }, { amp: (h2, f) => 1 / h2 / (1 + Math.pow(f / 4200, 3)), width: 14, vol: 0.55, move: 0.15 }])],
+    ["pro-n-tape", "String pita lawas", "Gaya Nord", layered([[0, 1], [12, 0.55]], [{ amp: (h2, f) => bowed(2e3)(h2, f) * (f < 260 ? 0.5 : 1), width: 16 }, { amp: (h2, f) => airy(1300, 500)(h2, f), width: 24, vol: 0.4, move: 0.3, rate: 3, depth: 0.7 }])],
+    ["pro-n-lebar", "Supersaw lebar", "Gaya Nord", layered([[0, 1], [12, 0.7]], [{ amp: (h2, f) => 1 / h2 / (1 + Math.pow(f / 5200, 2.4)), width: 30 }, { amp: airy(5200, 2400), width: 34, vol: 0.18, move: 0.4 }])],
+    ["pro-k-semesta", "Semesta", "Gaya Korg", layered(OCT, [{ amp: vowel([[480, 120, 1], [980, 170, 0.5], [2600, 350, 0.1]]), width: 21 }, { amp: airy(1500, 600), width: 20, vol: 0.5, move: 0 }, { amp: airy(3800, 1200), width: 24, vol: 0.28, move: 0.4 }]), { sound: "bell", semi: -9, gain: 0.35 }],
+    ["pro-k-gelombang", "Gelombang berurut", "Gaya Korg", layered(OCT, [{ amp: soft(600, 2.2), width: 12 }, { amp: (h2) => (h2 % 2 ? 1 / h2 : 0) * (h2 < 14), width: 13, vol: 0.55, move: 0, rate: 6, sharp: 4 }, { amp: airy(2200, 700), width: 15, vol: 0.5, move: 0.33, rate: 6, sharp: 4 }, { amp: (h2) => [0, 0, 1, 0, 0.8, 0, 0, 0, 0.5][h2] || 0, width: 11, vol: 0.5, move: 0.66, rate: 6, sharp: 4 }])],
+    ["pro-k-ensemble", "Ensemble klasik", "Gaya Korg", layered([[0, 1], [12, 0.8], [24, 0.3]], [{ amp: sawpulse(2300, 2.2), width: 23 }, { amp: sawpulse(3600, 2.4), width: 30, vol: 0.5, move: 0.25, rate: 4, depth: 0.6 }])],
+    ["rhodes-satu", "Piano elektrik FM", "Melodi", fm(14, 0.7, 0.05, { root: 440, d: 0.8, len: 2.2 })]
+  ];
+  var BRANDS = ["Gaya Roland", "Gaya Yamaha", "Gaya Nord", "Gaya Korg"];
+  var isPro = (id) => /^(pro-|v:)/.test(id || "");
+  var SOUNDS = Object.fromEntries(L.map(([id, name, cat2, make, hit]) => [id, { name, cat: cat2, make, hit, loop: /^(ibadah|pro)-/.test(id) }]));
+  var LEVEL = { Kick: 0.8, Snare: 0.62, Hat: 0.45, Perkusi: 0.55, Kendang: 0.65, Bass: 0.55, Akor: 0.55, Melodi: 0.42, Efek: 0.55, Ibadah: 0.5, "Pad Pro": 0.5, "Gaya Roland": 0.5, "Gaya Yamaha": 0.5, "Gaya Nord": 0.5, "Gaya Korg": 0.5 };
+  function render(id, sr = 44100) {
+    seed = 7 + id.length * 131 + id.charCodeAt(0) * 17;
+    const raw = SOUNDS[id].make(sr), ch = Array.isArray(raw) ? raw : [raw];
+    let peak2 = 0;
+    for (const c of ch) {
+      let m = 0;
+      for (const v of c) m += v;
+      m /= c.length;
+      for (let i = 0; i < c.length; i++) {
+        c[i] -= m * (SOUNDS[id].loop ? 1 : Math.min(1, i / 64));
+        peak2 = Math.max(peak2, Math.abs(c[i]));
+      }
+    }
+    const n = Math.min(ch[0].length, Math.floor(sr * 4e-3));
+    for (const c of ch) {
+      const k = LEVEL[SOUNDS[id].cat] / (peak2 || 1);
+      for (let i = 0; i < c.length; i++) c[i] *= k * (SOUNDS[id].loop ? 1 : Math.min(1, (c.length - 1 - i) / n));
+    }
+    return ch;
+  }
+  var P = [];
+  var loop = (id, name, cat2, ...tracks) => P.push([id, { name, cat: cat2, tracks: tracks.map(([sound, text, gain = 1]) => {
+    const drums = /^[xXo.\s]+$/.test(text), steps = drums ? [...text.replace(/\s/g, "")] : text.trim().split(/\s+/);
+    return { sound, gain, mono: !drums, steps: steps.map((s) => s === "." ? null : drums ? [0, s === "X" ? 1 : s === "x" ? 0.8 : 0.45] : [+s, 0.85]) };
+  }) }]);
+  loop("house-kick", "House kick", "Loop drum", ["kick-house", "X...x...X...x..."]);
+  loop("house-drum", "House drum", "Loop drum", ["kick-house", "X...x...X...x..."], ["clap-lebar", "....x.......x...", 0.7], ["hato", "..x...x...x...x.", 0.45], ["hatc", "o.o.o.o.o.o.o.oo", 0.35]);
+  loop("house-top", "House perkusi", "Loop drum", ["conga", "...x..x....x..x.", 0.6], ["shaker", "oxoxoxoxoxoxoxox", 0.4], ["rim", "x..x..x...x.x...", 0.35]);
+  loop("house-bass", "House bass", "Loop bass", ["bass-pluck", ". . 0 . . . 0 . . 0 . . 0 . 3 . . . 0 . . . 0 . . -2 . . -2 . 0 ."]);
+  loop("house-stab", "House stab", "Loop melodi", ["stab-house", "0 . . 0 . . 0 . . . 0 . . . . . -4 . . -4 . . -4 . . . -2 . . . . .", 0.75]);
+  loop("house-piano", "House piano", "Loop melodi", ["piano-house", "0 . . 0 . . 0 . . 0 . . 0 . 0 . -4 . . -4 . . -4 . . -2 . . -2 . -2 .", 0.75]);
+  loop("techno-drum", "Techno drum", "Loop drum", ["kick-techno", "X...X...X...X..."], ["hato", "..x...x...x...x.", 0.4], ["hat-tipis", "oxooxoooxoooxoxo", 0.35], ["clap", "....o.......o...", 0.5]);
+  loop("techno-rumble", "Techno rumble", "Loop bass", ["bass-sub", ". 0 0 0 . 0 0 0 . 0 0 0 . 0 0 0", 0.8]);
+  loop("techno-acid", "Techno acid", "Loop bass", ["bass-acid", "0 . 0 12 . 0 3 . 0 . 10 0 . 0 7 . 0 . 0 12 . 0 3 . 0 5 . 0 12 . -2 .", 0.75]);
+  loop("techno-stab", "Techno stab", "Loop melodi", ["stab-techno", ". . . 0 . . . . . . 0 . . . . . . . . 0 . . . . . 1 . . . . . .", 0.7]);
+  loop("techno-perc", "Techno perkusi", "Loop drum", ["woodblock", "..x..x..x..x..x.", 0.4], ["tomlo", ".......x......x.", 0.55], ["ride", "..o...o...o...o.", 0.3]);
+  loop("trap-drum", "Trap drum", "Loop drum", ["kick-808", "X.....x...x..... X.....x....x..x."], ["snare-trap", "........X....... ........X.......", 0.8], ["clap", "........x....... ........x.......", 0.5]);
+  loop("trap-hat", "Trap hat", "Loop drum", ["hat-trap", "x.x.x.xxx.x.xoxo x.x.xxxxx.x.x.xx", 0.45], ["hato", "..............x. ......x.........", 0.3]);
+  loop("trap-808", "Trap 808", "Loop bass", ["bass-808", "0 . . . . . 0 . . . 3 . . . . . -4 . . . . . -4 . . . . -2 . . -2 ."]);
+  loop("trap-bell", "Trap bell", "Loop melodi", ["bell", "0 . . 7 . . 3 . . . 2 . 3 . . . -4 . . 3 . . 0 . . . -2 . 2 . . .", 0.5]);
+  loop("dnb-drum", "DnB drum", "Loop drum", ["kick-dnb", "X.........x..... X.........x....."], ["snare-dnb", "....X.......X... ....X..o....X..o", 0.85], ["hatc", "x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.xx", 0.4], ["ride", "o...o...o...o... o...o...o...o...", 0.2]);
+  loop("dnb-break", "DnB break", "Loop drum", ["kick-dnb", "X.x.......xx....", 0.9], ["snare-dnb", "....X..o.o..X..o", 0.75], ["hat-lofi", "x.xxx.x.x.xxx.x.", 0.4]);
+  loop("dnb-reese", "DnB reese", "Loop bass", ["bass-reese", "0 . . . . . . . . . 0 . . . 3 . -4 . . . . . . . . . -2 . . . . .", 0.9]);
+  loop("dnb-pad", "DnB pad", "Loop melodi", ["pad-hangat", "0 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . -4 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .", 0.6]);
+  loop("regg-drum", "Reggaeton drum", "Loop drum", ["kick-empuk", "X...x...X...x..."], ["snare", "...x..x....x..x.", 0.7], ["hatc", "x.x.x.x.x.x.x.x.", 0.35], ["tamborin", "....o.......o...", 0.3]);
+  loop("regg-bass", "Reggaeton bass", "Loop bass", ["bass-sub", "0 . . 0 . . 0 . -4 . . -4 . . -4 . -2 . . -2 . . -2 . 3 . . 3 . . 2 ."]);
+  loop("regg-pluck", "Reggaeton pluck", "Loop melodi", ["pluck", "0 . . 3 . . 7 . 3 . . -4 . . 0 . -2 . . 2 . . 5 . 3 . . 7 . . 2 .", 0.5]);
+  loop("koplo-kendang", "Koplo kendang", "Loop drum", ["kendang-dut", "....x.......x.x. ....x...x...x.xx"], ["kendang-tak", "x.x...x.x.x...x. x.x...x.x.x.x...", 0.6], ["kendang-tung", "...x...x...x...x ...x...x..x..x..", 0.6], ["kendang-dang", "x...............  x...............", 0.7]);
+  loop("koplo-drum", "Koplo drum", "Loop drum", ["kick-empuk", "X...x...X...x..."], ["snare", "..x...x...x...x.", 0.5], ["tamborin", "x.x.x.x.x.x.x.x.", 0.35]);
+  loop("koplo-bass", "Koplo bass", "Loop bass", ["bass-koplo", "0 . . . 7 . 0 . . . 0 . 7 . . . -4 . . . 3 . -4 . . . -2 . 5 . -2 ."]);
+  loop("koplo-orgen", "Koplo orgen", "Loop melodi", ["orgen", "7 . . 5 3 . 2 . 3 . . . . . . . 3 . . 2 0 . -2 . 0 . . . . . . .", 0.45]);
+  loop("koplo-suling", "Koplo suling", "Loop melodi", ["suling", "0 . 3 . 5 . 7 . . . 10 . 7 . . . 8 . 7 . 5 . 3 . 5 . . . . . . .", 0.5]);
+  loop("lofi-drum", "Lo-fi drum", "Loop drum", ["kick-lofi", "X......x..x....."], ["snare-lofi", "....x.......x..o", 0.8], ["hat-lofi", "x.xox.x.x.xox.xo", 0.4]);
+  loop("lofi-bass", "Lo-fi bass", "Loop bass", ["bass-sub", "0 . . . . . 0 . . . 7 . . . . . -4 . . . . . -4 . . . 3 . -2 . . .", 0.9]);
+  loop("lofi-rhodes", "Lo-fi rhodes", "Loop melodi", ["rhodes", "0 . . . . . . . . . 0 . . . . . . . . . . . . . . . . . . . . .", 0.7], ["rhodes-mayor", ". . . . . . . . . . . . . . . . -4 . . . . . . . . . -2 . . . . .", 0.7]);
+  loop("lofi-kalimba", "Lo-fi kalimba", "Loop melodi", ["kalimba", ". . 7 . . 3 . . 10 . . . 7 . . . . . 8 . . 3 . . 7 . . . 5 . . .", 0.5]);
+  var LOOPS2 = Object.fromEntries(P.map(([id, l]) => ["p:" + id, { ...l, steps: Math.max(...l.tracks.map((t) => t.steps.length)) }]));
+  var CATS = ["Kick", "Snare", "Hat", "Perkusi", "Kendang", "Bass", "Akor", "Melodi", "Pad Pro", "Gaya Roland", "Gaya Yamaha", "Gaya Nord", "Gaya Korg", "Ibadah", "Efek", "Loop drum", "Loop bass", "Loop melodi"];
+  var soundName = (id) => {
+    var _a2, _b2;
+    return ((_a2 = SOUNDS[id]) == null ? void 0 : _a2.name) || ((_b2 = LOOPS2[id]) == null ? void 0 : _b2.name) || String(id || "").replace(/^[uv]:\w+:/, "").replace(/-/g, " ");
+  };
+
+  // src/audio.js
+  var TONAL = /* @__PURE__ */ new Set(["Bass", "Akor", "Melodi"]);
   var Audio = class {
     constructor() {
       this.buffers = /* @__PURE__ */ new Map();
       this.voices = /* @__PURE__ */ new Map();
+      this.live = /* @__PURE__ */ new Set();
+      this.late = /* @__PURE__ */ new Map();
       this.level = 0.8;
+      this.bpm = 120;
+      this.wait = /* @__PURE__ */ new Set();
     }
-    // Suara bawaan dibuat satu per satu saat aplikasi menganggur, supaya ketukan pertama tidak terlambat.
-    prepare() {
-      const id = Object.keys(SOUNDS).find((k) => !this.buffers.has(k));
-      if (!id) return false;
-      const data = SOUNDS[id][1](44100), b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: 44100 });
-      b.getChannelData(0).set(data);
+    now() {
+      return this.ctx ? this.ctx.currentTime : 0;
+    }
+    // Suara dibuat di worker. Kalau worker tidak tersedia, dibuat satu per satu di sini.
+    start(code, ids) {
+      if (!globalThis.AudioBuffer) return;
+      try {
+        this.worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+        this.worker.onmessage = ({ data }) => {
+          var _a2;
+          if (data === "tick") (_a2 = this.ontick) == null ? void 0 : _a2.call(this);
+          else this.keep(data.id, data.ch);
+        };
+        this.worker.onerror = () => {
+          this.worker = null;
+          if (this.busy) {
+            this.wait = /* @__PURE__ */ new Set([this.busy, ...this.wait]);
+            this.busy = null;
+          }
+          this.pump();
+          if (this.beating) this.beat(true);
+        };
+      } catch {
+      }
+      this.need([...ids, ...Object.keys(SOUNDS).filter((id) => !SOUNDS[id].loop)]);
+    }
+    // Antrean satu per satu: suara yang baru diminta selalu didahulukan.
+    need(ids) {
+      const want = [...new Set(ids.flatMap((x) => LOOPS2[x] ? LOOPS2[x].tracks.map((t) => t.sound) : [x]))].filter((id) => SOUNDS[id] && !this.buffers.has(id) && id !== this.busy);
+      this.wait = /* @__PURE__ */ new Set([...want, ...this.wait]);
+      this.pump();
+    }
+    pump() {
+      if (this.busy || !this.wait.size) return;
+      const id = this.busy = [...this.wait][0];
+      this.wait.delete(id);
+      if (this.worker) this.worker.postMessage(id);
+      else setTimeout(() => {
+        if (this.busy === id) this.make(id);
+      }, 20);
+    }
+    make(id) {
+      if (!this.buffers.has(id)) this.keep(id, render(id));
+    }
+    keep(id, ch) {
+      this.wait.delete(id);
+      if (this.busy === id) {
+        this.busy = null;
+        this.pump();
+      }
+      if (this.buffers.has(id)) return;
+      const b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: 44100 });
+      ch.forEach((c, i) => b.getChannelData(i).set(c));
       this.buffers.set(id, b);
-      return true;
+      this.ready(id);
     }
-    warm() {
-      const step = () => {
-        if (this.prepare()) setTimeout(step, 5);
-      };
-      if (globalThis.AudioBuffer) setTimeout(step, 50);
+    ready(id) {
+      for (const [key, a] of [...this.late]) if (a[0].sound === id) {
+        this.late.delete(key);
+        this.play(key, ...a);
+      }
+    }
+    // Detak penjadwal untuk jam musik.
+    beat(on) {
+      this.beating = on;
+      clearInterval(this.timer);
+      if (this.worker) this.worker.postMessage(on ? "start" : "stop");
+      else if (on) this.timer = setInterval(() => {
+        var _a2;
+        return (_a2 = this.ontick) == null ? void 0 : _a2.call(this);
+      }, 25);
     }
     // Browser hanya mengizinkan audio setelah sentuhan pertama.
     unlock() {
@@ -761,22 +1261,88 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
           if (navigator.audioSession) navigator.audioSession.type = "playback";
         } catch {
         }
-        this.ctx = new C({ latencyHint: 0 });
-        this.main = this.ctx.createGain();
+        const x = this.ctx = new C({ latencyHint: 0 });
+        this.main = x.createGain();
         this.main.gain.value = this.level;
-        const clip2 = this.ctx.createWaveShaper(), c = new Float32Array(1025);
+        this.clip = x.createWaveShaper();
+        const c = new Float32Array(1025);
         for (let i = 0; i < 1025; i++) {
-          const x = (i / 512 - 1) * 1;
-          c[i] = Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.3 * Math.tanh((Math.abs(x) - 0.7) / 0.3));
+          const v = i / 512 - 1;
+          c[i] = Math.abs(v) < 0.7 ? v : Math.sign(v) * (0.7 + 0.3 * Math.tanh((Math.abs(v) - 0.7) / 0.3));
         }
-        clip2.curve = c;
-        this.main.connect(clip2).connect(this.ctx.destination);
-        while (this.prepare()) ;
+        this.clip.curve = c;
+        this.main.connect(this.clip).connect(x.destination);
+        this.echo = x.createGain();
+        this.dly = x.createDelay(2);
+        const fb = x.createGain(), hp = x.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 260;
+        fb.gain.value = 0.42;
+        this.dly.delayTime.value = 45 / this.bpm;
+        this.echo.connect(hp).connect(this.dly);
+        this.dly.connect(fb).connect(this.dly);
+        this.dly.connect(this.main);
+        this.verb = x.createGain();
+        const cv = x.createConvolver(), n = Math.floor(x.sampleRate * 3.2), ir = x.createBuffer(2, n, x.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = ir.getChannelData(ch);
+          let lp = 0;
+          const pre = Math.floor(x.sampleRate * 0.018);
+          for (let i = pre; i < n; i++) {
+            const t = (i - pre) / x.sampleRate, k = 0.12 + 0.6 * Math.exp(-t * 1.6);
+            lp += (Math.random() * 2 - 1 - lp) * k;
+            d[i] = lp / Math.sqrt(k) * Math.exp(-t * 2.1) * (1 - Math.exp(-t * 60)) * Math.min(1, (n - i) / 4e3);
+          }
+        }
+        cv.buffer = ir;
+        this.verb.connect(cv).connect(this.main);
         for (const [id, raw] of this.pending || []) this.load(id, raw).catch(() => {
         });
         this.pending = null;
       }
       if (this.ctx.state !== "running") this.ctx.resume();
+    }
+    tempo(bpm) {
+      this.bpm = bpm;
+      if (this.dly) this.dly.delayTime.setTargetAtTime(45 / bpm, this.ctx.currentTime, 0.05);
+    }
+    // Mengubah rekaman satu nada dari keyboard menjadi pad yang bisa ditahan selamanya, disetel ke nada C.
+    async padFrom(file) {
+      const src = await this.ctx.decodeAudioData(await file.arrayBuffer()), sr = src.sampleRate, L2 = src.getChannelData(0), R = src.numberOfChannels > 1 ? src.getChannelData(1) : L2;
+      const W = Math.floor(sr * 0.05), env2 = [];
+      for (let i = 0; i + W <= L2.length; i += W) {
+        let s = 0;
+        for (let j = i; j < i + W; j++) s += L2[j] * L2[j] + R[j] * R[j];
+        env2.push(Math.sqrt(s / W));
+      }
+      const top = Math.max(...env2);
+      if (!(top > 1e-4)) throw new Error("hening");
+      const a0 = env2.findIndex((v) => v > top * 0.1);
+      let z0 = env2.length - 1;
+      while (z0 > a0 && env2[z0] < top * 0.3) z0--;
+      const from = (a0 + Math.min(20, Math.floor((z0 - a0) * 0.15))) * W, len = Math.min(z0 * W - from, Math.floor(sr * 16));
+      if (len < sr * 2) throw new Error("pendek");
+      const f = pitchOf(L2, from + Math.floor(len / 3), sr), semi = f ? 12 * Math.log2(130.813 / f) : 0, near = semi - 12 * Math.round(semi / 12), X = Math.floor(len * 0.35), N = len - X;
+      const looped = [L2, R].map((c) => {
+        const o = new Float32Array(N);
+        for (let i = 0; i < N; i++) {
+          const k = i / X;
+          o[i] = i < X ? c[from + i] * Math.sin(k * Math.PI / 2) + c[from + N + i] * Math.cos(k * Math.PI / 2) : c[from + i];
+        }
+        return o;
+      });
+      const rate = Math.pow(2, near / 12), M = Math.floor(N / rate), out = looped.map((c) => {
+        const o = new Float32Array(M);
+        for (let i = 0; i < M; i++) {
+          const x = i * N / M, b = Math.floor(x), k = x - b, p = c[(b - 1 + N) % N], q = c[b % N], r = c[(b + 1) % N], s = c[(b + 2) % N];
+          o[i] = q + 0.5 * k * (r - p + k * (2 * p - 5 * q + 4 * r - s + k * (3 * (q - r) + s - p)));
+        }
+        return o;
+      });
+      let pk = 0;
+      for (const c of out) for (const v of c) pk = Math.max(pk, Math.abs(v));
+      for (const c of out) for (let i = 0; i < M; i++) c[i] *= 0.5 / pk;
+      return { bytes: wav([out], sr).buffer, freq: f };
     }
     async load(id, arrayBuffer) {
       if (!this.ctx) {
@@ -784,48 +1350,214 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
         return;
       }
       this.buffers.set(id, await this.ctx.decodeAudioData(arrayBuffer.slice(0)));
+      this.ready(id);
     }
     setLevel(v) {
       this.level = v;
       if (this.main) this.main.gain.value = v;
     }
-    play(key, d, vel) {
+    // Satu bunyi pada waktu t. Node efek hanya dibuat kalau dipakai, supaya jalurnya sependek mungkin.
+    note(sound, d, { t = 0, semi = 0, vel = 1, loop: loop2 = false } = {}) {
+      var _a2;
       if (!this.ctx) this.unlock();
-      const buf = this.buffers.get(d.sound);
-      if (!this.ctx || !buf) return;
-      this.stop(key);
-      if (d.choke) {
-        for (const [k, v] of this.voices) if (v.choke === d.choke) this.stop(k);
+      if (!this.ctx) return null;
+      if (!this.buffers.has(sound) && SOUNDS[sound]) this.make(sound);
+      const buf = this.buffers.get(sound);
+      if (!buf) return null;
+      if (this.key && (isPro(sound) || TONAL.has((_a2 = SOUNDS[sound]) == null ? void 0 : _a2.cat))) semi += this.key;
+      const x = this.ctx, g = x.createGain(), nodes = [g];
+      const tones = CHORDS[d.chord] || CHORDS[""], amp = d.gain * vel * (tones.length > 1 ? 1.15 / Math.sqrt(tones.length) : 1);
+      const srcs = tones.map((n) => {
+        const s = x.createBufferSource();
+        s.buffer = buf;
+        s.playbackRate.value = Math.pow(2, (semi + n) / 12);
+        s.loop = loop2;
+        s.connect(g);
+        return s;
+      });
+      g.gain.value = amp;
+      if (d.attack) {
+        const at = Math.max(t, x.currentTime);
+        g.gain.setValueAtTime(0, at);
+        g.gain.setTargetAtTime(amp, at, d.attack / 3);
       }
-      const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
-      src.buffer = buf;
-      src.playbackRate.value = Math.pow(2, d.pitch / 12);
-      src.loop = d.mode === "toggle";
-      g.gain.value = d.gain * Math.pow(vel / 127, 1.4);
-      src.connect(g).connect(this.main);
-      src.start();
-      const voice = { src, g, choke: d.choke };
-      this.voices.set(key, voice);
-      src.onended = () => {
-        if (this.voices.get(key) === voice) this.voices.delete(key);
-        g.disconnect();
+      let tail = g;
+      const put = (n) => {
+        tail.connect(n);
+        nodes.push(n);
+        tail = n;
+      };
+      if (d.filter) {
+        const f = x.createBiquadFilter(), k = Math.abs(d.filter);
+        f.type = d.filter < 0 ? "lowpass" : "highpass";
+        f.Q.value = 1.2;
+        f.frequency.value = d.filter < 0 ? 18e3 * Math.pow(120 / 18e3, k) : 30 * Math.pow(6e3 / 30, k);
+        put(f);
+      }
+      if (d.pan && x.createStereoPanner) {
+        const p = x.createStereoPanner();
+        p.pan.value = d.pan;
+        put(p);
+      }
+      tail.connect(this.main);
+      for (const [amt, bus] of [[d.echo, this.echo], [d.verb, this.verb]]) if (amt) {
+        const s = x.createGain();
+        s.gain.value = amt;
+        tail.connect(s).connect(bus);
+        nodes.push(s);
+      }
+      for (const s of srcs) s.start(Math.max(t, 0), loop2 && endless(sound) ? Math.random() * buf.duration : 0);
+      const v = { srcs, g, choke: d.choke, t, release: d.release };
+      this.live.add(v);
+      srcs[0].onended = () => {
+        var _a3;
+        v.done = true;
+        this.live.delete(v);
+        (_a3 = v.onend) == null ? void 0 : _a3.call(v);
+        for (const n of nodes) n.disconnect();
+      };
+      return v;
+    }
+    end(v, t, fast) {
+      if (!v || v.done) return;
+      t = Math.max(t || 0, this.ctx.currentTime);
+      const tau = fast ? 0.04 : Math.max(6e-3, (v.release || 0) / 4);
+      v.g.gain.setTargetAtTime(0, t, tau);
+      for (const s of v.srcs) try {
+        s.stop(t + tau * 8);
+      } catch {
+      }
+    }
+    play(key, d, vel, t) {
+      var _a2, _b2;
+      this.stop(key, t);
+      if (d.choke) {
+        for (const [k, v2] of this.voices) if (v2.choke === d.choke) this.stop(k, t);
+      }
+      if (!this.buffers.has(d.sound) && t === void 0 && (/^[uv]:/.test(d.sound) || this.worker && ((_a2 = SOUNDS[d.sound]) == null ? void 0 : _a2.loop))) {
+        if (d.choke) {
+          for (const [k, a] of [...this.late]) if (a[0].choke === d.choke) this.late.delete(k);
+        }
+        this.late.set(key, [d, vel]);
+        this.need([d.sound]);
+        return;
+      }
+      const v = this.note(d.sound, d, { t, semi: d.pitch, vel: Math.pow(vel / 127, 1.4), loop: d.mode === "toggle" || endless(d.sound) });
+      if (!v) return;
+      const hit = (_b2 = SOUNDS[d.sound]) == null ? void 0 : _b2.hit;
+      if (hit) this.note(hit.sound, { ...d, attack: 0, release: 0.2, gain: d.gain * hit.gain }, { t, semi: d.pitch + hit.semi, vel: Math.pow(vel / 127, 1.4) });
+      this.voices.set(key, v);
+      v.onend = () => {
+        if (this.voices.get(key) === v) this.voices.delete(key);
       };
     }
-    stop(key) {
+    stop(key, t) {
+      this.late.delete(key);
       const v = this.voices.get(key);
-      if (!v) return;
-      this.voices.delete(key);
-      const t = this.ctx.currentTime;
-      v.g.gain.setTargetAtTime(0, t, 6e-3);
-      v.src.stop(t + 0.05);
+      if (v) {
+        this.voices.delete(key);
+        this.end(v, t);
+      }
     }
+    // Membatalkan bunyi yang sudah dijadwalkan tetapi belum terdengar.
+    cancel(key) {
+      var _a2;
+      if (((_a2 = this.voices.get(key)) == null ? void 0 : _a2.t) > this.now()) this.stop(key);
+    }
+    // Tombol Stop: semua berhenti cepat, termasuk pad yang sedang memudar.
     stopAll() {
-      for (const k of [...this.voices.keys()]) this.stop(k);
+      this.late.clear();
+      for (const v of this.live) this.end(v, 0, true);
+      this.voices.clear();
+    }
+    click(t, first) {
+      if (!this.ctx) return;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.frequency.value = first ? 1760 : 1175;
+      g.gain.setValueAtTime(0.25, t);
+      g.gain.exponentialRampToValueAtTime(1e-3, t + 0.05);
+      o.connect(g).connect(this.clip);
+      o.start(t);
+      o.stop(t + 0.06);
     }
     latency() {
       return this.ctx ? ((this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0)) * 1e3 : null;
     }
+    // Merekam hasil akhir sebagai WAV 24-bit stereo.
+    async record() {
+      this.unlock();
+      const x = this.ctx, chunks = [], z = x.createGain();
+      z.gain.value = 0;
+      let n;
+      try {
+        if (!this.tapReady) {
+          const u = URL.createObjectURL(new Blob(['registerProcessor("tap",class extends AudioWorkletProcessor{process(i){const a=i[0];if(a.length)this.port.postMessage([a[0].slice(),(a[1]||a[0]).slice()]);return true}})'], { type: "text/javascript" }));
+          await x.audioWorklet.addModule(u);
+          this.tapReady = true;
+        }
+        n = new AudioWorkletNode(x, "tap", { channelCount: 2, channelCountMode: "explicit", numberOfOutputs: 1 });
+        n.port.onmessage = (e) => chunks.push(e.data);
+      } catch {
+        n = x.createScriptProcessor(4096, 2, 2);
+        n.onaudioprocess = (e) => chunks.push([0, 1].map((c) => e.inputBuffer.getChannelData(c).slice()));
+      }
+      this.clip.connect(n);
+      n.connect(z).connect(x.destination);
+      const t0 = x.currentTime;
+      return { seconds: () => x.currentTime - t0, stop: async () => {
+        await new Promise((r) => setTimeout(r, 120));
+        this.clip.disconnect(n);
+        n.disconnect();
+        z.disconnect();
+        return wav(chunks, x.sampleRate);
+      } };
+    }
   };
+  function pitchOf(x, at, sr) {
+    const n = Math.min(8192, Math.floor((x.length - at) / 2)), lo = Math.floor(sr / 1100), hi = Math.min(Math.ceil(sr / 55), n), r = new Float32Array(hi + 2);
+    for (let lag = lo - 1; lag <= hi + 1; lag++) {
+      let s = 0, a = 0, b = 0;
+      for (let i = 0; i < n; i += 2) {
+        const p = x[at + i], q = x[at + i + lag] || 0;
+        s += p * q;
+        a += p * p;
+        b += q * q;
+      }
+      r[lag] = s / Math.sqrt(a * b + 1e-12);
+    }
+    let best = 0;
+    for (let l = lo; l <= hi; l++) best = Math.max(best, r[l]);
+    if (best < 0.5) return 0;
+    for (let l = lo; l <= hi; l++) if (r[l] > best * 0.93 && r[l] >= r[l - 1] && r[l] >= r[l + 1]) {
+      const d = r[l - 1] - 2 * r[l] + r[l + 1];
+      return sr / (l + (d ? 0.5 * (r[l - 1] - r[l + 1]) / d : 0));
+    }
+    return 0;
+  }
+  function wav(chunks, sr) {
+    const frames = chunks.reduce((s, c) => s + c[0].length, 0), size = frames * 6, v = new DataView(new ArrayBuffer(44 + size));
+    const str = (o2, s) => [...s].forEach((c, i) => v.setUint8(o2 + i, c.charCodeAt(0)));
+    str(0, "RIFF");
+    v.setUint32(4, 36 + size, true);
+    str(8, "WAVEfmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 2, true);
+    v.setUint32(24, sr, true);
+    v.setUint32(28, sr * 6, true);
+    v.setUint16(32, 6, true);
+    v.setUint16(34, 24, true);
+    str(36, "data");
+    v.setUint32(40, size, true);
+    let o = 44;
+    for (const c of chunks) for (let i = 0; i < c[0].length; i++) for (const ch of c) {
+      const s = Math.round(Math.max(-1, Math.min(1, ch[i])) * 8388607);
+      v.setUint8(o++, s & 255);
+      v.setUint8(o++, s >> 8 & 255);
+      v.setUint8(o++, s >> 16 & 255);
+    }
+    return new Uint8Array(v.buffer);
+  }
   var db = () => new Promise((ok, no) => {
     const r = indexedDB.open("mixgrid", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("samples");
@@ -849,6 +1581,13 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
         return false;
       }
     },
+    async del(id) {
+      this.mem.delete(id);
+      try {
+        (await db()).transaction("samples", "readwrite").objectStore("samples").delete(id);
+      } catch {
+      }
+    },
     async all() {
       try {
         const s = (await db()).transaction("samples").objectStore("samples");
@@ -861,6 +1600,348 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       } catch {
       }
       return this.mem;
+    }
+  };
+
+  // src/templates.js
+  var KIT = {
+    house: "horn riser-noise impact downlifter  conga bongo cowbell ride  rim shaker tamborin crash  kick-house clap-lebar hatc hato",
+    techno: "zap riser-noise impact downlifter  tomlo tomhi woodblock ride  rim shaker cowbell crash  kick-techno clap hat-tipis hato",
+    trap: "horn siren sub-drop vinyl-stop  scratch blip laser riser  rim snap clap crash  kick-808 snare-trap hat-trap hato",
+    dnb: "horn siren impact laser  tomlo tomhi zap ride  rim shaker snare-tebal crash  kick-dnb snare-dnb hatc hat-lofi",
+    reggaeton: "horn siren riser laser  conga conga-slap bongo cowbell  rim shaker tamborin crash  kick-empuk snare hatc hato",
+    koplo: "horn siren ketipung crash  kendang-pak kendang-tak kendang-tung kendang-dang  kendang-dut tamborin cowbell hato  kick-empuk snare hatc clap",
+    lofi: "scratch vinyl-stop cymbal-balik blip  conga bongo woodblock ride  rim shaker snap crash  kick-lofi snare-lofi hat-lofi hato"
+  };
+  var FX2 = "siren horn laser scratch  riser riser-noise cymbal-balik downlifter  impact sub-drop zap vinyl-stop  crash blip pad-hangat pad-cerah";
+  var MIN2 = [0, 2, 3, 5, 7, 8, 10, 12];
+  var T = {
+    house: {
+      name: "House",
+      about: "Kick empat ketuk, stab, dan piano",
+      bpm: 124,
+      swing: 0.2,
+      beat: "house-drum",
+      bass: "bass-pluck",
+      lead: "pluck",
+      chord: "stab-house",
+      clips: "house-drum house-kick house-top techno-perc  house-bass techno-rumble regg-bass techno-acid  house-stab house-piano regg-pluck lofi-kalimba  techno-drum regg-drum techno-stab koplo-drum"
+    },
+    techno: {
+      name: "Techno",
+      about: "Kick keras, rumble, dan acid",
+      bpm: 134,
+      swing: 0,
+      beat: "techno-drum",
+      bass: "bass-acid",
+      lead: "lead",
+      chord: "stab-techno",
+      clips: "techno-drum techno-perc house-kick house-top  techno-rumble techno-acid house-bass dnb-reese  techno-stab house-stab trap-bell dnb-pad  house-drum trap-hat dnb-break koplo-drum"
+    },
+    trap: {
+      name: "Trap",
+      about: "808 panjang dan hi-hat rapat",
+      bpm: 142,
+      swing: 0,
+      beat: "trap-drum",
+      bass: "bass-808",
+      lead: "bell",
+      chord: "rhodes",
+      clips: "trap-drum trap-hat lofi-drum dnb-break  trap-808 dnb-reese techno-rumble lofi-bass  trap-bell lofi-kalimba dnb-pad lofi-rhodes  regg-drum house-top regg-pluck koplo-suling"
+    },
+    dnb: {
+      name: "Drum & Bass",
+      about: "Break cepat dan bass reese",
+      bpm: 174,
+      swing: 0,
+      beat: "dnb-drum",
+      bass: "bass-reese",
+      lead: "lead",
+      chord: "pad-hangat",
+      clips: "dnb-drum dnb-break house-top trap-hat  dnb-reese techno-rumble lofi-bass techno-acid  dnb-pad trap-bell lofi-rhodes techno-stab  lofi-drum techno-perc lofi-kalimba koplo-suling"
+    },
+    reggaeton: {
+      name: "Reggaeton",
+      about: "Dembow dengan perkusi latin",
+      bpm: 95,
+      swing: 0,
+      beat: "regg-drum",
+      bass: "bass-sub",
+      lead: "pluck",
+      chord: "stab-mayor",
+      clips: "regg-drum house-top koplo-drum techno-perc  regg-bass house-bass koplo-bass lofi-bass  regg-pluck house-piano koplo-orgen lofi-rhodes  house-drum koplo-kendang trap-hat lofi-kalimba"
+    },
+    koplo: {
+      name: "Koplo",
+      about: "Kendang, bass, orgen, dan suling",
+      bpm: 145,
+      swing: 0.1,
+      beat: "koplo-kendang",
+      bass: "bass-koplo",
+      lead: "suling",
+      chord: "organ",
+      clips: "koplo-kendang koplo-drum house-kick house-top  koplo-bass house-bass regg-bass techno-rumble  koplo-orgen koplo-suling regg-pluck house-piano  regg-drum house-drum techno-perc lofi-rhodes"
+    },
+    lofi: {
+      name: "Lo-fi",
+      about: "Santai, rhodes, dan kalimba",
+      bpm: 82,
+      swing: 0.5,
+      beat: "lofi-drum",
+      bass: "bass-sub",
+      lead: "kalimba",
+      chord: "rhodes",
+      clips: "lofi-drum house-top trap-hat techno-perc  lofi-bass regg-bass house-bass trap-808  lofi-rhodes lofi-kalimba dnb-pad trap-bell  dnb-break regg-drum regg-pluck koplo-suling"
+    }
+  };
+  var CHURCH = [["Pad Hangat", "pro-analog", "b"], ["Shimmer", "pro-kaca", "a"], ["Paduan Suara", "pro-koor", "c"], ["String", "pro-string", "#ffc24b"]];
+  var KEYS = [["Analog", "pro-analog", "b"], ["String", "pro-string", "#ffc24b"], ["Koor", "pro-koor", "c"], ["Kaca", "pro-kaca", "a"]];
+  var BRAND = [["Gaya Roland", "pro-r-chorus", "a"], ["Gaya Yamaha", "pro-y-orkestra", "#b06bff"], ["Gaya Nord", "pro-n-analog", "#ff4d5e"], ["Gaya Korg", "pro-k-semesta", "#ff9d2e"]];
+  var PROG = [[0, "maj"], [-5, "maj"], [-3, "min"], [5, "maj"], [2, "min"], [4, "min"], [-2, "maj"], [4, "maj"], [0, "add9"], [-5, "sus4"], [-3, "m7"], [5, "maj7"], [2, "m7"], [4, "m7"], [0, "sus2"], [-5, "7"]];
+  var TEMPLATES = [
+    ...Object.entries(T).map(([id, t]) => ({ id, name: t.name, about: t.about, bpm: t.bpm, bank: "Suara sendiri + Mixdeck" })),
+    { id: "keyboard", name: "Keyboard Pro", about: "Akor penuh dengan pad mewah yang terus bergerak", bpm: 90 },
+    { id: "gaya", name: "Gaya Keyboard", about: "Karakter Roland, Yamaha, Nord, dan Korg, satu bank tiap merek", bpm: 90 },
+    { id: "gereja", name: "Gereja", about: "Pad panjang di 12 nada dasar, berpindah halus", bpm: 72 },
+    { id: "mixdeck", name: "Mixdeck penuh", about: "Semua bank mengendalikan Mixdeck, ditambah satu bank drum", bpm: 0 },
+    { id: "kosong", name: "Kosong", about: "Mulai dari pad tanpa suara", bpm: 0 }
+  ];
+  var list = (s) => s.trim().split(/\s+/);
+  var LONG2 = /* @__PURE__ */ new Set(["Bass", "Akor", "Melodi"]);
+  var CHOKE = { "Loop drum": 2, "Loop bass": 3, "Loop melodi": 4 };
+  var CLIP_COLOR = { "Loop drum": "a", "Loop bass": "b", "Loop melodi": "c" };
+  function padFor(id) {
+    const l = LOOPS2[id], s = SOUNDS[id];
+    if (isPro(id)) return { name: (s == null ? void 0 : s.name) ?? "", sound: id, mode: "toggle", choke: 6, pitch: 0, attack: 0.8, release: 2.5, verb: 0.35, gain: 0.9 };
+    if (s == null ? void 0 : s.loop) return { name: s.name, sound: id, mode: "toggle", choke: 6, pitch: 0, attack: 2, release: 4, verb: 0.3 };
+    if (l) return { name: l.name, sound: id, mode: "toggle", choke: CHOKE[l.cat], color: CLIP_COLOR[l.cat], pitch: 0 };
+    return { name: (s == null ? void 0 : s.name) ?? "", sound: id, mode: s && (LONG2.has(s.cat) || ["siren", "riser", "riser-noise"].includes(id)) ? "hold" : "trigger", choke: /^hat|^hato/.test(id) && s ? 1 : 0, pitch: 0 };
+  }
+  function pattern(loop2, kit) {
+    const seq = emptySeq(), l = LOOPS2["p:" + loop2];
+    seq.bars = Math.max(1, Math.ceil(l.steps / 16));
+    for (const t of l.tracks) {
+      const i = kit.indexOf(t.sound);
+      if (i < 0) continue;
+      seq.tracks["0:" + i] = Array.from({ length: 64 }, (_, n) => {
+        const s = t.steps[n % t.steps.length];
+        return s ? Math.max(1, Math.round(127 * Math.pow(s[1] * t.gain, 1 / 1.4))) : 0;
+      });
+    }
+    return seq;
+  }
+  var chordPad = (i, sound, color, pitch, chord2, more) => pad(i, { ...padFor(sound), color, pitch, chord: chord2, name: chordName({ pitch, chord: chord2 }), ...more });
+  var chordBank = (sound, color) => PROG.map(([pitch, chord2], i) => chordPad(i, sound, color, pitch, chord2));
+  function template(id, keep) {
+    const p = defaultProject();
+    if (T[id]) {
+      const t = T[id], kit = list(KIT[id]), [hot, loop2, stem, kontrol] = p.banks.slice(1, 5);
+      const own = [
+        { name: "Drum", ch: 10, pads: kit.map((s, i) => pad(i, padFor(s))) },
+        { name: "Klip", ch: 11, pads: list(t.clips).map((s, i) => pad(i, padFor("p:" + s))) },
+        // Tangga nada A minor: dua baris bawah bass, dua baris atas melodi. Nada paling rendah di kiri bawah.
+        { name: "Nada", ch: 12, pads: Array.from({ length: PADS }, (_, i) => {
+          const row = 3 - (i >> 2), n = MIN2[row % 2 * 4 + (i & 3)], low = row < 2;
+          return pad(i, { ...padFor(low ? t.bass : t.lead), name: `${low ? "Bass" : "Lead"} ${row % 2 * 4 + (i & 3) + 1}`, pitch: n, choke: low ? 5 : 0, color: low ? "b" : "c", ...low ? {} : { echo: 0.25, verb: 0.15 } });
+        }) },
+        { name: "Efek", ch: 13, pads: list(FX2).map((s, i) => pad(i, { ...padFor(i === 14 ? t.chord : s), verb: 0.12 })) }
+      ];
+      loop2.name = "Loop Deck";
+      Object.assign(p, { banks: [...own, hot, loop2, stem, kontrol], bpm: t.bpm, seq: { ...pattern(t.beat, kit), swing: t.swing } });
+    } else if (id === "keyboard" || id === "gaya") {
+      p.banks = [...(id === "gaya" ? BRAND : KEYS).map(([name, sound, color], b) => ({ name, ch: 11 + b, pads: chordBank(sound, color) })), ...p.banks.slice(1, 5)];
+      p.banks[5].name = "Loop Deck";
+      p.bpm = 90;
+    } else if (id === "gereja") {
+      const extra = ["lonceng", "chime", "swell", "crash"];
+      p.banks = [...CHURCH.map(([name, sound, color], b) => ({ name, ch: 11 + b, pads: Array.from({ length: PADS }, (_, i) => i < 12 ? chordPad(i, sound, color, i > 6 ? i - 12 : i, "5", { attack: 2, release: 4 }) : pad(i, { ...padFor(extra[i - 12]), verb: 0.35, gain: 0.7 })) })), ...p.banks.slice(1, 5)];
+      p.banks[5].name = "Loop Deck";
+      p.bpm = 72;
+    } else if (id === "kosong") p.banks = Array.from({ length: BANKS }, (_, b) => ({ name: `Bank ${b + 1}`, ch: b + 1, pads: Array.from({ length: PADS }, (_2, i) => pad(i, { name: `Pad ${i + 1}` })) }));
+    if (keep) for (const k of ["theme", "view", "sound", "master", "curve", "fixedVel", "touchVel", "roles", "learn", "follow", "offset", "launch"]) p[k] = keep[k];
+    return p;
+  }
+
+  // src/clock.js
+  var AHEAD = 0.12;
+  var mod = (a, n) => (a % n + n) % n;
+  var Clock = class {
+    // audio: { now(), hit(sound, time, opts), channel... }, fx: { pulse(k, vel, time), step(n, time), held() }
+    constructor({ audio: audio2, project: project2, on }) {
+      Object.assign(this, { audio: audio2, project: project2, on, bpm: project2.bpm, t0: 0, next: 0, playing: false, rec: false, metro: false, repeat: 0, loops: /* @__PURE__ */ new Map(), rolls: /* @__PURE__ */ new Map(), follow: null, running: false });
+    }
+    beat(t = this.audio.now()) {
+      return (t - this.t0) * this.bpm / 60;
+    }
+    time(beat) {
+      return this.t0 + beat * 60 / this.bpm;
+    }
+    get idle() {
+      return !this.playing && !this.loops.size && !this.rolls.size && !this.metro;
+    }
+    get steps() {
+      return this.project.seq.bars * 16;
+    }
+    setBpm(bpm) {
+      var _a2, _b2, _c, _d;
+      bpm = Math.min(240, Math.max(40, bpm));
+      if (!Number.isFinite(bpm) || bpm === this.bpm) return;
+      const t = this.audio.now(), b = this.beat(t);
+      this.bpm = bpm;
+      this.t0 = t - b * 60 / bpm;
+      (_b2 = (_a2 = this.audio).tempo) == null ? void 0 : _b2.call(_a2, bpm);
+      (_d = (_c = this.on).tempo) == null ? void 0 : _d.call(_c);
+    }
+    // Menyamakan fase dengan Mixdeck. Selisih kecil digeser halus, selisih besar langsung dilompati.
+    sync(bpm, beat, delay = 0) {
+      this.follow = performance.now();
+      this.setBpm(bpm);
+      const target = beat + delay * bpm / 60;
+      let e = mod(target - this.beat() + 2, 4) - 2;
+      if (Math.abs(e) < 2e-3) return;
+      if (Math.abs(e) < 0.2) e *= 0.35;
+      this.t0 -= e * 60 / this.bpm;
+      if (Math.abs(e) >= 0.2) this.next = Math.ceil(this.beat() * 4 + 0.05);
+    }
+    get following() {
+      return this.follow !== null && performance.now() - this.follow < 3e3;
+    }
+    wake() {
+      var _a2, _b2;
+      if (!this.running) {
+        this.running = true;
+        if (!this.following) {
+          this.t0 = this.audio.now() + 0.03;
+          this.next = 0;
+        } else this.next = Math.ceil(this.beat() * 4 + 0.05);
+        (_b2 = (_a2 = this.on).run) == null ? void 0 : _b2.call(_a2, true);
+      }
+    }
+    rest() {
+      var _a2, _b2, _c, _d;
+      if (this.idle && this.running) {
+        this.running = false;
+        (_b2 = (_a2 = this.on).run) == null ? void 0 : _b2.call(_a2, false);
+        (_d = (_c = this.on).step) == null ? void 0 : _d.call(_c, -1);
+      }
+    }
+    play(on = !this.playing) {
+      var _a2, _b2;
+      if (on === this.playing) return;
+      if (on) this.wake();
+      this.playing = on;
+      if (!on) this.rec = false;
+      this.origin = on ? this.boundary() : 0;
+      if (!on) this.rest();
+      else this.tick();
+      (_b2 = (_a2 = this.on).state) == null ? void 0 : _b2.call(_a2);
+    }
+    // Langkah 1/16 berikutnya yang jatuh di batas peluncuran (langsung, ketukan, atau bar).
+    boundary(q = this.project.launch) {
+      const g = q * 4 || 1;
+      return Math.ceil(this.next / g) * g;
+    }
+    launch(key, d, vel) {
+      const def = LOOPS2[d.sound];
+      if (!def) return;
+      this.wake();
+      this.loops.set(key, { def, d, vel, from: this.boundary(), to: Infinity, last: [] });
+      this.tick();
+    }
+    unlaunch(key, now) {
+      const l = this.loops.get(key);
+      if (!l) return;
+      if (now || this.boundary() <= l.from) {
+        this.cut(l);
+        this.loops.delete(key);
+        this.rest();
+      } else l.to = this.boundary();
+    }
+    cut(l, t) {
+      for (const v of l.last) this.audio.end(v, t);
+      l.last = [];
+    }
+    // Note repeat: mengulang pad yang ditahan sesuai kisi. division dalam langkah 1/16.
+    roll(key, fire) {
+      this.wake();
+      const g = this.repeat;
+      this.rolls.set(key, { fire, at: Math.floor(this.beat() * 4 / g + 1.25) * g, g });
+    }
+    unroll(key) {
+      const had = this.rolls.delete(key);
+      if (had) this.rest();
+      return had;
+    }
+    setMetro(on) {
+      var _a2, _b2;
+      if (on) this.wake();
+      this.metro = on;
+      if (on) this.tick();
+      else this.rest();
+      (_b2 = (_a2 = this.on).state) == null ? void 0 : _b2.call(_a2);
+    }
+    swing(step) {
+      return step & 1 ? this.project.seq.swing * 15 / this.bpm * 0.5 : 0;
+    }
+    tick() {
+      if (!this.running) return;
+      const lim = this.audio.now() + AHEAD;
+      if (this.time(this.next / 4) < this.audio.now() - 0.05) this.next = Math.ceil(this.beat() * 4);
+      while (this.time(this.next / 4) < lim) {
+        this.step(this.next, this.time(this.next / 4) + this.swing(this.next));
+        this.next++;
+      }
+      for (const r of this.rolls.values()) {
+        while (this.time(r.at / 4) < this.audio.now() - 0.05) r.at += r.g;
+        while (this.time(r.at / 4) < lim - 0.06) {
+          r.fire(this.time(r.at / 4), r.g * 15 / this.bpm);
+          r.at += r.g;
+        }
+      }
+    }
+    step(n, t) {
+      var _a2, _b2, _c;
+      const len = 15 / this.bpm;
+      for (const [key, l] of this.loops) {
+        if (n >= l.to) {
+          this.cut(l, t);
+          this.loops.delete(key);
+          continue;
+        }
+        if (n < l.from) continue;
+        l.def.tracks.forEach((tr, i) => {
+          const s = tr.steps[mod(n, tr.steps.length)];
+          if (!s) return;
+          if (tr.mono && l.last[i]) this.audio.end(l.last[i], t);
+          l.last[i] = this.audio.note(tr.sound, l.d, { t, semi: tr.mono ? s[0] + l.d.pitch : 0, vel: s[1] * tr.gain * Math.pow(l.vel / 127, 1.4) });
+        });
+      }
+      if (this.metro && n % 4 === 0) this.audio.click(t, mod(n, 16) === 0);
+      if (this.playing && n >= this.origin) {
+        const s = mod(n, this.steps);
+        for (const [k, row] of Object.entries(this.project.seq.tracks)) if (row[s] && !(((_a2 = this.fresh) == null ? void 0 : _a2.k) === k && this.fresh.n === n)) this.on.pulse(k, row[s], t, len);
+        (_c = (_b2 = this.on).step) == null ? void 0 : _c.call(_b2, s, t);
+      }
+      this.rest();
+    }
+    // Merekam pukulan ke langkah terdekat. Langkah yang baru direkam tidak dibunyikan dua kali.
+    record(k, vel, t = this.audio.now()) {
+      var _a2, _b2;
+      if (!this.rec || !this.playing) return false;
+      const n = Math.round(this.beat(t) * 4), row = this.project.seq.tracks[k] ||= Array(64).fill(0);
+      row[mod(n, this.steps)] = vel;
+      if (n >= this.next) this.fresh = { k, n };
+      (_b2 = (_a2 = this.on).rec) == null ? void 0 : _b2.call(_a2, k);
+      return true;
+    }
+    stopAll() {
+      var _a2, _b2;
+      for (const l of this.loops.values()) this.cut(l);
+      this.loops.clear();
+      this.rolls.clear();
+      this.playing = this.rec = this.metro = false;
+      this.rest();
+      (_b2 = (_a2 = this.on).state) == null ? void 0 : _b2.call(_a2);
     }
   };
 
@@ -907,21 +1988,21 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     }
     const own = (n) => midi2.ownName && (n || "").includes(midi2.ownName);
     const scan = () => {
-      const list = [];
+      const list2 = [];
       for (const p of acc.inputs.values()) {
         if (p.state === "disconnected" || own(p.name)) continue;
         p.onmidimessage = (e) => {
           if (e.data) midi2.got("i:" + p.id, e.data, e.timeStamp);
         };
-        list.push({ id: "i:" + p.id, name: p.name || "MIDI", dir: "in" });
+        list2.push({ id: "i:" + p.id, name: p.name || "MIDI", dir: "in" });
       }
       for (const p of acc.outputs.values()) {
         if (p.state === "disconnected" || own(p.name)) continue;
-        list.push({ id: "o:" + p.id, name: p.name || "MIDI", dir: "out", send: (b) => {
+        list2.push({ id: "o:" + p.id, name: p.name || "MIDI", dir: "out", send: (b) => {
           if (sysex || b[0] !== 240) p.send(b);
         } });
       }
-      midi2.setPorts("web", list);
+      midi2.setPorts("web", list2);
     };
     let last = "";
     acc.onstatechange = () => {
@@ -1081,8 +2162,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
     return m ? m[1] : "";
   };
   var Mixdeck = class {
-    constructor({ onstate, onlink }) {
-      Object.assign(this, { onstate, onlink, cid: Math.random().toString(36).slice(2, 12), lit: /* @__PURE__ */ new Set(), decks: [], smp: [], seen: 0, via: "", error: "", rtt: [], code: "", wait: 1e3 });
+    constructor({ onstate, onlink, onclock }) {
+      Object.assign(this, { onstate, onlink, onclock, cid: Math.random().toString(36).slice(2, 12), lit: /* @__PURE__ */ new Set(), decks: [], smp: [], seen: 0, via: "", error: "", rtt: [], code: "", wait: 1e3 });
       try {
         this.bc = new BroadcastChannel("mixdeck");
         this.bc.onmessage = (e) => this.recv(e.data, "tab");
@@ -1121,7 +2202,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       this.say("ping", { at: performance.now() });
     }
     recv(m, via) {
-      var _a2, _b2;
+      var _a2, _b2, _c;
       if (!m || typeof m !== "object" || m.app !== "mixdeck-dj" || this.code && via === "tab") return;
       if (m.type === "here") return this.say("hello");
       if (m.type === "pong") {
@@ -1133,6 +2214,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
         this.smp = Array.isArray(m.smp) ? m.smp.slice(0, 8).map((s) => String(s).slice(0, 16)) : [];
         this.decks = Array.isArray(m.decks) ? m.decks.slice(0, 2).map((d) => ({ title: String((d == null ? void 0 : d.title) || "").slice(0, 80), bpm: +(d == null ? void 0 : d.bpm) || 0, playing: !!(d == null ? void 0 : d.playing) })) : [];
         (_a2 = this.onstate) == null ? void 0 : _a2.call(this);
+      } else if (m.type === "clock") {
+        if (m.bpm >= 40 && m.bpm <= 240 && Number.isFinite(m.beat)) (_b2 = this.onclock) == null ? void 0 : _b2.call(this, +m.bpm, m.beat, (this.latency() || 0) / 1e3);
       } else return;
       const was = this.linked;
       this.seen = performance.now();
@@ -1140,7 +2223,7 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       this.error = "";
       if (!was) {
         this.was = true;
-        (_b2 = this.onlink) == null ? void 0 : _b2.call(this);
+        (_c = this.onlink) == null ? void 0 : _c.call(this);
       }
     }
     latency() {
@@ -1251,8 +2334,8 @@ code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-w
       const id = `${base | ch}:${p.num}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      for (const st of p.type === "note" ? [144, 128] : [176])
-        inp.push(`      <control><description>${esc(`${bank.name}: ${p.name}`)}</description>${row(st, p.mx, "<options><normal/></options>")}</control>`);
+      for (const st2 of p.type === "note" ? [144, 128] : [176])
+        inp.push(`      <control><description>${esc(`${bank.name}: ${p.name}`)}</description>${row(st2, p.mx, "<options><normal/></options>")}</control>`);
       if (p.fb) out.push(`      <output>${row(base, p.fb, "<on>0x7F</on><off>0x00</off><minimum>0.5</minimum>")}</output>`);
     }
     return `<?xml version="1.0" encoding="utf-8"?>
@@ -1327,16 +2410,16 @@ ${out.join("\n")}
     };
     const getBestMaskPattern = function() {
       let minLostPoint = 0;
-      let pattern = 0;
+      let pattern2 = 0;
       for (let i = 0; i < 8; i += 1) {
         makeImpl(true, i);
         const lostPoint = QRUtil.getLostPoint(_this);
         if (i == 0 || minLostPoint > lostPoint) {
           minLostPoint = lostPoint;
-          pattern = i;
+          pattern2 = i;
         }
       }
-      return pattern;
+      return pattern2;
     };
     const setupTimingPattern = function() {
       for (let r = 8; r < _moduleCount - 8; r += 1) {
@@ -1376,35 +2459,35 @@ ${out.join("\n")}
     const setupTypeNumber = function(test) {
       const bits = QRUtil.getBCHTypeNumber(_typeNumber);
       for (let i = 0; i < 18; i += 1) {
-        const mod = !test && (bits >> i & 1) == 1;
-        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+        const mod2 = !test && (bits >> i & 1) == 1;
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod2;
       }
       for (let i = 0; i < 18; i += 1) {
-        const mod = !test && (bits >> i & 1) == 1;
-        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+        const mod2 = !test && (bits >> i & 1) == 1;
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod2;
       }
     };
     const setupTypeInfo = function(test, maskPattern) {
       const data = _errorCorrectionLevel << 3 | maskPattern;
       const bits = QRUtil.getBCHTypeInfo(data);
       for (let i = 0; i < 15; i += 1) {
-        const mod = !test && (bits >> i & 1) == 1;
+        const mod2 = !test && (bits >> i & 1) == 1;
         if (i < 6) {
-          _modules[i][8] = mod;
+          _modules[i][8] = mod2;
         } else if (i < 8) {
-          _modules[i + 1][8] = mod;
+          _modules[i + 1][8] = mod2;
         } else {
-          _modules[_moduleCount - 15 + i][8] = mod;
+          _modules[_moduleCount - 15 + i][8] = mod2;
         }
       }
       for (let i = 0; i < 15; i += 1) {
-        const mod = !test && (bits >> i & 1) == 1;
+        const mod2 = !test && (bits >> i & 1) == 1;
         if (i < 8) {
-          _modules[8][_moduleCount - i - 1] = mod;
+          _modules[8][_moduleCount - i - 1] = mod2;
         } else if (i < 9) {
-          _modules[8][15 - i - 1 + 1] = mod;
+          _modules[8][15 - i - 1 + 1] = mod2;
         } else {
-          _modules[8][15 - i - 1] = mod;
+          _modules[8][15 - i - 1] = mod2;
         }
       }
       _modules[_moduleCount - 8][8] = !test;
@@ -2425,16 +3508,16 @@ ${out.join("\n")}
         throw "bad rs block @ typeNumber:" + typeNumber + "/errorCorrectionLevel:" + errorCorrectionLevel;
       }
       const length = rsBlock.length / 3;
-      const list = [];
+      const list2 = [];
       for (let i = 0; i < length; i += 1) {
         const count = rsBlock[i * 3 + 0];
         const totalCount = rsBlock[i * 3 + 1];
         const dataCount = rsBlock[i * 3 + 2];
         for (let j = 0; j < count; j += 1) {
-          list.push(qrRSBlock(totalCount, dataCount));
+          list2.push(qrRSBlock(totalCount, dataCount));
         }
       }
-      return list;
+      return list2;
     };
     return _this;
   })();
@@ -2913,7 +3996,7 @@ ${out.join("\n")}
   var $ = (id) => document.getElementById(id);
   var esc2 = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   var LET = "ABCDEFGH";
-  var KEYS = "1234QWERASDFZXCV";
+  var KEYS2 = "1234QWERASDFZXCV";
   var NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   var noteName = (n) => NOTES[n % 12] + (Math.floor(n / 12) - 2);
   var ms = (v) => (v < 0.1 ? "<0,1" : v.toFixed(1).replace(".", ",")) + " ms";
@@ -2921,9 +4004,10 @@ ${out.join("\n")}
   var bridge = window.MixGridAndroid;
   var isRemote = location.protocol === "http:" && new URLSearchParams(location.search).has("k");
   var embedded = window.top !== window.self;
+  var PICK = /* @__PURE__ */ new Set(["edit", "lib", "seq"]);
   var project = load();
   var mode = "main";
-  var sel = 0;
+  var sel = 12;
   var undo = [];
   var clip = null;
   var padEls = /* @__PURE__ */ new Map();
@@ -2939,10 +4023,11 @@ ${out.join("\n")}
   function load() {
     if (isRemote) return defaultProject();
     try {
-      return sanitize(JSON.parse(localStorage.getItem("mixgrid") || "null"));
+      const s = localStorage.getItem("mixgrid");
+      if (s) return sanitize(JSON.parse(s));
     } catch {
-      return defaultProject();
     }
+    return template("house");
   }
   var saveT;
   function save() {
@@ -2966,7 +4051,22 @@ ${out.join("\n")}
   var audio = new Audio();
   var midi = new Midi();
   audio.setLevel(project.master);
-  if (!isRemote) audio.warm();
+  audio.key = project.key;
+  if (!isRemote) audio.start('(()=>{var C=Math.PI*2,p=a=>Math.sin(C*a),x=Math.exp,M=(a,o,e)=>a<o?a/o:x(-(a-o)/e),u=a=>2*(a-Math.floor(a+.5)),Y=(a,o=.5)=>a-Math.floor(a)<o?1:-1,R=Math.tanh,n0=a=>Math.pow(2,a/12),t0=7,L=()=>(t0=t0*16807%2147483647)/10737418235e-1-1;function P(a,o,e){let t=new Float32Array(Math.floor(a*o));for(let n=0;n<t.length;n++)t[n]=e(n/a,n);return t}function w(a,o,e,t){let n=0;return P(a,o,s=>(n+=e(s)/a,t(n,s)))}var _=(...a)=>{let o=new Float32Array(Math.max(...a.map(e=>e.length)));for(let e of a)for(let t=0;t<e.length;t++)o[t]+=e[t];return o},J=(a,o)=>a.map(e=>e*o);function g(a,o,e,t,n){let s=0,r=0,l=1/t,h=new Float32Array(o.length);for(let i=0;i<o.length;i++){let m=typeof e=="function"?e(i/a):e,c=Math.tan(Math.PI*Math.min(m,a*.45)/a),k=(s+c*(o[i]-r))/(1+c*(c+l)),S=r+c*k;s=2*k-s,r=2*S-r,h[i]=n==="lp"?S:n==="bp"?k*l:o[i]-l*k-S}return h}var Q=(a,o,e,t)=>P(a,o,n=>L()*M(n,e,t)),I=(a,o,e,t,n,s=.3,r=1.2)=>l=>_(w(l,n,h=>a+o*x(-h*e),(h,i)=>R(p(h)*r)*M(i,.0015,t)),J(g(l,Q(l,.03,5e-4,.004),2600,.8,"hp"),s)),U=(a,o,e,t,n)=>s=>_(w(s,.35,r=>a+a*.6*x(-r*55),(r,l)=>(p(r)+.5*p(r*1.58))*t*M(l,.001,o)),J(g(s,Q(s,.45,.001,e),n,.8,"hp"),.8)),o0=(a,o)=>e=>g(e,P(e,.45,t=>L()*(t<.033?x(-(t%.011)*230):x(-(t-.033)/a))),o,1.1,"bp").map(t=>t*2),m0=[2,3,4.16,5.43,6.79,8.21],E=(a,o,e,t=540)=>n=>g(n,P(n,o,s=>(m0.reduce((r,l)=>r+Y(s*t*l),0)*.13+L()*.45)*M(s,8e-4,a)),e,.8,"hp"),B=(a,o,e,t,n=0,s=1.51)=>r=>_(w(r,Math.min(1,t*7),l=>a+o*x(-l*e),(l,h)=>(p(l)+.28*p(l*s)*x(-h*30))*M(h,.001,t)),J(g(r,Q(r,.05,5e-4,.008),1800,1.2,"bp"),n)),W=(a,o,e)=>t=>w(t,e*9,()=>a,(n,s)=>(p(n)+.6*p(n*o))*M(s,5e-4,e)),O=(a,o,e,t,n=1.2,s=55)=>r=>g(r,w(r,n,()=>s,(l,h)=>a(l,h)*M(h,.004,t)*Math.min(1,(n-h)*40)),o,e,"lp").map(l=>R(l*1.5)),X=(a,o,{a:e=.004,d:t=.4,len:n=1.6,cut:s=3e3,res:r=.8,root:l=220,det:h=.006}={})=>i=>[-1,1].map(m=>g(i,P(i,n,c=>a.reduce((k,S,G)=>{let A=l*n0(S);return k+o(c*A*(1+m*h)+G*.13,c)+.6*o(c*A*(1-m*h*.6)+G*.31,c)},0)/a.length*M(c,e,t)*Math.min(1,(n-c)*25)),s,r,"lp")),D=(a,o,e,{d:t=.5,len:n=1.5,root:s=220,a:r=.002,notes:l=[0]}={})=>h=>P(h,n,i=>l.reduce((m,c)=>{let k=s*n0(c);return m+p(i*k+o*x(-i/e)*p(i*k*a)/C)},0)/l.length*M(i,r,t)*Math.min(1,(n-i)*30));var r0=a=>(p(a)+.6*p(a*2)+.35*p(a*3)+.2*p(a*4))*.6,H=a=>o=>{let e=a(o),t=Math.floor(o*.011),n=new Float32Array(e.length);for(let s=0;s<e.length;s++)n[s]=e[s]*.55+(s>=t?e[s-t]:0)*.55;return[e,n]},f=1<<18;function c0(a,o){let e=a.length;for(let t=1,n=0;t<e;t++){let s=e>>1;for(;n&s;s>>=1)n^=s;if(n^=s,t<n){let r=a[t];a[t]=a[n],a[n]=r,r=o[t],o[t]=o[n],o[n]=r}}for(let t=2;t<=e;t<<=1){let n=t>>1,s=new Float64Array(n),r=new Float64Array(n);for(let l=0;l<n;l++)s[l]=Math.cos(C*l/t),r[l]=Math.sin(C*l/t);for(let l=0;l<e;l+=t)for(let h=0;h<n;h++){let i=l+h,m=i+n,c=a[m]*s[h]-o[m]*r[h],k=a[m]*r[h]+o[m]*s[h];a[m]=a[i]-c,o[m]=o[i]-k,a[i]+=c,o[i]+=k}}}var j=(a,o,e)=>t=>i0(h0(t,a,o,e,.45));function h0(a,o,e,t,n){let s=new Float64Array(f/2),r=a/f;for(let[i,m]of o)for(let c=1;c<90;c++){let k=130.813*n0(i)*c;if(k>11e3)break;let S=m*e(c,k);if(S<1e-4)continue;let G=Math.max(.35,(Math.pow(2,t/1200)-1)*k*Math.pow(c,-.2))/r,A=k/r;for(let K=Math.max(1,Math.floor(A-G*3));K<=A+G*3;K++)s[K]+=S*x(-(((K-A)/G)**2))/Math.sqrt(G)}let l=new Float64Array(f),h=new Float64Array(f);for(let i=1;i<f/2;i++)if(s[i]){let m=C*(L()+1)/2,c=C*(L()+1)/2,k=s[i];l[i]=k*(Math.cos(m)-Math.sin(c)),h[i]=k*(Math.sin(m)+Math.cos(c)),l[f-i]=k*(Math.cos(m)+Math.sin(c)),h[f-i]=k*(Math.cos(c)-Math.sin(m))}return c0(l,h),[Float32Array.from(l,(i,m)=>i+n*h[m]),Float32Array.from(h,(i,m)=>i+n*l[m])]}function i0(a){let e=f/64,t=Array.from({length:64},(s,r)=>{let l=0;for(let h=r*e;h<(r+1)*e;h++)l+=a[0][h]**2+a[1][h]**2;return l}),n=t.map((s,r)=>{let l=0,h=0;for(let i=-4;i<=4;i++){let m=x(-i*i/5);l+=m*t[(r+i+64)%64],h+=m}return Math.pow(l/h,-.42)});for(let s of a)for(let r=0;r<f;r++){let l=r/e-.5+64,h=Math.floor(l),i=l-h;s[r]*=n[h%64]*(1-i)+n[(h+1)%64]*i}return a}var b=(a,o)=>e=>{let t=[new Float32Array(f),new Float32Array(f)];for(let{amp:n,width:s,vol:r=1,move:l=null,notes:h,rate:i=1,depth:m=1,sharp:c=1}of o){let k=h0(e,h||a,n,s,.2),S=0;for(let A of k)for(let K=0;K<f;K+=7)S+=A[K]*A[K];let G=r/Math.sqrt(S*7/f/2);k.forEach((A,K)=>{for(let q=0;q<f;q++)t[K][q]+=A[q]*G*(l===null?1:1-m+m*Math.pow(.5-.5*Math.cos(C*(i*q/f+l+K*.18)),c))})}return i0(t)},y=(a,o)=>(e,t)=>Math.pow(e,-1.1)/(1+Math.pow(t/a,o)),N=(a,o,e)=>x(-(((a-o)/e)**2)),v=(a,o)=>(e,t)=>Math.pow(e,-.35)*N(t,a,o),z=a=>(o,e)=>Math.pow(o,-.3)*(.05/(1+(e/700)**2)+a.reduce((t,[n,s,r])=>t+r*N(e,n,s),0)),F=a=>(o,e)=>Math.pow(o,-.85)*(1+.5*N(e,480,160)+.7*N(e,1250,380)+.4*N(e,2900,700))/(1+Math.pow(e/a,2.4)),V=(a,o)=>(e,t)=>(1/e+(e%2?.6/e:0))/(1+Math.pow(t/a,o)),T=[[0,1],[12,.45],[-12,.4]],s0=[[-12,.8],[0,1],[7,.55],[12,.6]],x0=(a,o,e)=>t=>P(t,e,n=>o.reduce((s,[r,l,h])=>s+l*p(n*a*r)*x(-n/h),0)*Math.min(1,n/.002,(e-n)*4)),Z=[0,3,7,10],e0=[0,4,7,11],l0=[0,3,7,12],k0=[["kick","Kick","Kick",I(46,190,34,.13,.5)],["kick-house","Kick house","Kick",I(50,230,42,.17,.55,.45,1.6)],["kick-techno","Kick techno","Kick",I(44,260,30,.2,.6,.25,2.6)],["kick-808","Kick 808","Kick",I(43,90,22,.42,1.6,.12,1.3)],["kick-dnb","Kick DnB","Kick",I(58,320,60,.09,.35,.6,2)],["kick-lofi","Kick lo-fi","Kick",a=>g(a,I(52,120,28,.12,.4,.2,2)(a),1400,.7,"lp")],["kick-empuk","Kick empuk","Kick",I(48,80,20,.15,.5,.05,1)],["snare","Snare","Snare",U(185,.05,.075,.6,1500)],["snare-tebal","Snare tebal","Snare",U(160,.09,.12,.85,900)],["snare-dnb","Snare DnB","Snare",U(210,.06,.09,.9,1900)],["snare-trap","Snare trap","Snare",U(230,.03,.13,.45,2600)],["snare-lofi","Snare lo-fi","Snare",a=>g(a,U(175,.06,.07,.7,700)(a),3800,.7,"lp")],["clap","Clap","Snare",o0(.07,1300)],["clap-lebar","Clap lebar","Snare",H(o0(.13,1500))],["snap","Snap","Snare",o0(.025,2300)],["rim","Rim","Snare",W(1720,.47,.012)],["hatc","Hat tutup","Hat",E(.02,.1,7e3)],["hato","Hat buka","Hat",E(.14,.5,6500)],["hat-tipis","Hat tipis","Hat",E(.012,.07,9500,700)],["hat-trap","Hat trap","Hat",E(.028,.12,8200,620)],["hat-lofi","Hat lo-fi","Hat",a=>g(a,E(.03,.14,4500)(a),8e3,.7,"lp")],["ride","Ride","Hat",a=>_(E(.4,1.3,5200,480)(a),J(W(3120,1.34,.08)(a),.12))],["crash","Crash","Hat",H(E(.5,1.8,3800,430))],["shaker","Shaker","Perkusi",a=>g(a,P(a,.14,o=>L()*Math.min(1,o/.02)*x(-o/.035)),6e3,1,"bp").map(o=>o*2)],["tamborin","Tamborin","Perkusi",E(.06,.25,7600,910)],["cowbell","Cowbell","Perkusi",a=>g(a,P(a,.4,o=>(Y(o*540)+Y(o*800))*.4*M(o,.001,.09)),1400,1.2,"bp").map(o=>o*1.6)],["tomlo","Tom rendah","Perkusi",B(88,60,18,.14,.1)],["tomhi","Tom tinggi","Perkusi",B(160,90,20,.1,.1)],["conga","Conga","Perkusi",B(205,30,40,.11,.35)],["conga-slap","Conga slap","Perkusi",B(320,60,60,.04,1.1)],["bongo","Bongo","Perkusi",B(410,50,50,.06,.4)],["clave","Clave","Perkusi",W(2480,1.01,.02)],["woodblock","Woodblock","Perkusi",W(920,1.52,.022)],["kendang-dang","Kendang dang","Kendang",B(118,55,14,.2,.2)],["kendang-dut","Kendang dut","Kendang",a=>w(a,.55,o=>78+62*Math.min(1,o*7),(o,e)=>R(p(o)*1.5)*M(e,.003,.17))],["kendang-tak","Kendang tak","Kendang",B(520,90,70,.035,1.2)],["kendang-tung","Kendang tung","Kendang",B(265,25,30,.13,.25)],["kendang-pak","Kendang pak","Kendang",B(330,120,80,.025,1.7)],["ketipung","Ketipung","Kendang",B(390,40,35,.075,.5)],["bass","Bass","Bass",O((a,o)=>p(a)+.5*u(a)*x(-o*5),900,.8,.6,1.4)],["bass-sub","Bass sub","Bass",O(a=>p(a)+.12*p(a*2),400,.7,.9,1.6)],["bass-808","Bass 808","Bass",a=>w(a,1.8,o=>55+60*x(-o*45),(o,e)=>R(p(o)*2.2)*.85*M(e,.002,.7)*Math.min(1,(1.8-e)*20))],["bass-pluck","Bass pluck","Bass",O(a=>u(a)*.6+Y(a)*.4,a=>180+2200*x(-a*16),2,.22,.8)],["bass-acid","Bass acid","Bass",O(a=>u(a),a=>220+2600*x(-a*11),7,.28,.8)],["bass-reese","Bass reese","Bass",O((a,o)=>(u(a)+u(a*1.008)+u(a*.493+.2*p(o*.7)))*.45,720,1.2,1.2,1.8)],["bass-koplo","Bass koplo","Bass",O(a=>p(a)+.4*p(a*2)+.2*u(a),a=>300+900*x(-a*20),1.2,.3,.9)],["chord","Chord","Akor",X(Z,u,{d:.4})],["stab-house","Stab house","Akor",X(Z,u,{d:.14,len:.6,cut:a=>700+4200*x(-a*14),res:1.3})],["stab-techno","Stab techno","Akor",X([0,3,7],u,{d:.11,len:.5,cut:a=>400+2400*x(-a*18),res:3})],["stab-mayor","Stab mayor","Akor",X(e0,u,{d:.18,len:.7,cut:2600})],["piano-house","Piano house","Akor",D(1,2.4,.12,{notes:l0,d:.35,len:1.2})],["organ","Organ","Akor",X(l0,r0,{d:.7,len:1.4,cut:5e3,det:.002})],["rhodes","Rhodes","Akor",D(14,.5,.05,{notes:Z,d:.8,len:2.2})],["rhodes-mayor","Rhodes mayor","Akor",D(14,.5,.05,{notes:e0,d:.8,len:2.2})],["pad-hangat","Pad hangat","Akor",X(Z,u,{a:.35,d:2.4,len:3.6,cut:1100})],["pad-cerah","Pad cerah","Akor",X(e0,u,{a:.25,d:2.4,len:3.6,cut:2600})],["pluck","Pluck","Melodi",X([0],u,{d:.16,len:.7,cut:a=>600+5200*x(-a*18),res:1.4,root:440})],["bell","Bell","Melodi",D(3.5,2.2,.35,{root:440,d:.55,len:1.8})],["lead","Lead","Melodi",X([0],a=>Y(a,.42)*.6+u(a)*.4,{a:.01,d:.6,len:1.1,cut:3400,root:440})],["suling","Suling","Melodi",a=>w(a,1.2,o=>440*(1+.006*p(5.4*o)*Math.min(1,o*4)),(o,e)=>(p(o)+.18*p(o*2)+L()*.05)*Math.min(1,e*22,(1.2-e)*9)*.7)],["kalimba","Kalimba","Melodi",D(5.4,1.1,.03,{root:440,d:.3,len:1.1})],["orgen","Orgen tunggal","Melodi",X([0],(a,o)=>r0(a)*(1+.12*p(6*o)),{a:.008,d:1,len:1,cut:5200,root:440,det:.003})],["siren","Sirene","Efek",a=>w(a,3,o=>760+330*p(2.2*o),(o,e)=>p(o)*.55*Math.min(1,e*90,(3-e)*20))],["laser","Laser","Efek",a=>w(a,.4,o=>180+3200*x(-o*13),(o,e)=>u(o)*.5*M(e,.001,.12))],["horn","Horn","Efek",H(a=>w(a,.9,o=>312-18*x(-o*30),(o,e)=>R((u(o)+u(o*1.26)+u(o*1.5))*.9)*.5*Math.min(1,e*120,(.9-e)*9)))],["riser","Riser","Efek",H(a=>w(a,3,o=>140*Math.pow(2,o*1.4),(o,e)=>(u(o)*.35+L()*.25*(e/3))*(.25+e/4)*Math.min(1,(3-e)*40)))],["riser-noise","Riser noise","Efek",H(a=>g(a,P(a,4,o=>L()*Math.pow(o/4,1.6)*Math.min(1,(4-o)*60)),o=>300*Math.pow(2,o*1.35),2.2,"bp").map(o=>o*2.4))],["downlifter","Downlifter","Efek",H(a=>g(a,P(a,3,o=>L()*x(-o/1.1)*Math.min(1,o*300)),o=>9e3*x(-o*1.5)+120,1.6,"bp").map(o=>o*2))],["impact","Impact","Efek",H(a=>_(I(34,120,14,.7,2.6,.4,2)(a),J(g(a,Q(a,2.6,.002,.6),1400,.8,"lp"),.6)))],["sub-drop","Sub drop","Efek",a=>w(a,2.2,o=>28+90*x(-o*1.6),(o,e)=>R(p(o)*1.4)*Math.min(1,e*60,(2.2-e)*3))],["zap","Zap","Efek",a=>w(a,.18,o=>90+5200*x(-o*45),(o,e)=>p(o)*M(e,.001,.05))],["cymbal-balik","Cymbal balik","Efek",a=>{let o=E(.5,1.6,3600,430)(a);return Float32Array.from(o).reverse()}],["vinyl-stop","Vinyl stop","Efek",a=>w(a,.9,o=>330*Math.pow(Math.max(0,1-o/.9),1.6),(o,e)=>R((u(o)+u(o*1.5))*.8)*.6*Math.min(1,(.9-e)*12))],["scratch","Scratch","Efek",a=>g(a,P(a,.34,o=>(L()*.7+u(o*180)*.5)*Math.abs(p(o*2.95))),o=>700+2600*Math.abs(p(o*2.95)),2.5,"bp").map(o=>o*2)],["blip","Blip","Efek",a=>w(a,.09,()=>1320,(o,e)=>Y(o,.3)*.5*M(e,.001,.03))],["ibadah-hangat","Pad hangat ibadah","Ibadah",j(s0,y(700,2.2),14)],["ibadah-shimmer","Pad shimmer","Ibadah",j([...s0,[19,.3],[24,.6],[31,.28],[36,.3]],y(1500,1.8),20)],["ibadah-suara","Paduan suara","Ibadah",j([[0,1],[7,.6],[12,.8],[19,.25]],(a,o)=>Math.pow(a,-.5)*(.12/(1+(o/900)**2)+N(o,620,210)+.55*N(o,1080,220)+.2*N(o,2650,420)),26)],["ibadah-organ","Organ gereja","Ibadah",j([[-12,.7],[0,1],[12,.7],[7,.3]],(a,o)=>([0,1,.75,.3,.5,.1,.18,.04,.22][a]||0)/(1+(o/3200)**2),3)],["ibadah-string","String lembut","Ibadah",j([[0,1],[7,.5],[12,.85],[24,.25]],(a,o)=>Math.pow(a,-.9)/(1+(o/2300)**2),18)],["ibadah-dalam","Drone dalam","Ibadah",j([[-12,1],[0,.6],[-5,.25]],y(320,2.4),9)],["lonceng","Lonceng gereja","Ibadah",x0(261.63,[[.5,.6,2.6],[1,1,1.9],[1.19,.55,1.3],[1.5,.35,1],[2,.7,.9],[2.74,.3,.5],[3.76,.2,.3],[5.4,.12,.15]],6)],["chime","Chime","Ibadah",H(a=>{let o=new Float32Array(Math.floor(a*4));for(let e=0;e<26;e++){let t=Math.floor(a*(e*.055+.004*L())),n=1500*Math.pow(2,e/13);for(let s=t;s<o.length;s++){let r=(s-t)/a;if(r>1.6)break;o[s]+=(p(n*r)+.4*p(n*2.76*r))*x(-r/.35)*Math.min(1,r*900)}}return o})],["swell","Swell simbal","Ibadah",H(a=>g(a,P(a,5,o=>L()*(o<3?Math.pow(o/3,2.4):x(-(o-3)/.7))*(1+.15*p(o*13))),o=>2200+4200*Math.min(1,o/3),.7,"hp"))],["pro-analog","Analog mewah","Pad Pro",b(T,[{amp:y(650,2.4),width:12},{amp:y(2100,2.6),width:19,vol:.55,move:.1},{amp:v(3600,1500),width:26,vol:.12,move:.55}])],["pro-string","String sinematik","Pad Pro",b([[0,1],[12,.7],[-12,.35]],[{amp:F(2600),width:17},{amp:F(4600),width:24,vol:.5,move:.3},{amp:F(3400),width:21,vol:.4,move:.8,notes:[[12,1],[24,.5]]}])],["pro-koor","Koor megah","Pad Pro",b([[0,1],[12,.7]],[{amp:z([[430,110,1],[820,130,.45],[2500,300,.08]]),width:22},{amp:z([[720,150,1],[1150,170,.6],[2800,380,.2]]),width:27,vol:.85,move:.15},{amp:v(5200,2200),width:60,vol:.05,move:.6}])],["pro-kaca","Kaca berkilau","Pad Pro",b(T,[{amp:y(520,2),width:10},{amp:(a,o)=>([0,.5,.8,.15,.9,.1,.25,.1,.7,0,.1,0,.2,0,0,0,.35][a]||0)/(1+(o/4200)**2),width:9,vol:.55,move:0,notes:[[12,1],[19,.18],[24,.7]]},{amp:a=>a<4?1/a:0,width:16,vol:.28,move:.5,notes:[[36,1],[24,.8]]}])],["pro-udara","Udara lembut","Pad Pro",b([[0,1],[12,.6]],[{amp:y(480,2),width:14},{amp:v(1700,900),width:85,vol:.32,move:.2},{amp:v(4200,1800),width:110,vol:.12,move:.7}])],["pro-sapuan","Sapuan filter","Pad Pro",b(T,[{amp:y(420,3),width:13},{amp:v(900,420),width:18,vol:.75,move:0},{amp:v(1900,700),width:20,vol:.55,move:.33},{amp:v(3400,1100),width:22,vol:.3,move:.66}])],["pro-brass","Brass lembut","Pad Pro",b([[0,1],[-12,.4],[12,.25]],[{amp:(a,o)=>Math.pow(a,-.55)/(1+Math.pow(o/950,3.2)),width:10},{amp:(a,o)=>Math.pow(a,-.5)/(1+Math.pow(o/2e3,3.5)),width:13,vol:.5,move:.4}])],["pro-malam","Hangat malam","Pad Pro",b([[0,1],[-12,.7],[12,.25]],[{amp:y(330,2.6),width:11},{amp:y(900,2.8),width:17,vol:.4,move:.25}])],["pro-r-chorus","Chorus 80-an","Gaya Roland",b([[0,1],[-12,.5]],[{amp:V(1300,2.6),width:9},{amp:V(2600,3),width:21,vol:.6,move:0,rate:5,depth:.45},{amp:V(2600,3),width:21,vol:.45,move:.5,rate:5,depth:.45,notes:[[12,1]]}])],["pro-r-fantasi","Lonceng fantasi","Gaya Roland",b(T,[{amp:y(800,2.2),width:15},{amp:v(2400,1100),width:24,vol:.32,move:.2},{amp:z([[600,160,1],[1050,200,.5]]),width:24,vol:.4,move:.7}]),{sound:"bell",semi:3,gain:.4}],["pro-r-hangat","String analog hangat","Gaya Roland",b([[0,1],[12,.6],[-12,.3]],[{amp:y(1200,2),width:20},{amp:F(2400),width:28,vol:.55,move:.35}])],["pro-y-fm","FM kristal","Gaya Yamaha",b([[0,1],[12,.5]],[{amp:a=>[0,1,.35,.22,.08,.1][a]||0,width:7},{amp:a=>[0,0,.2,.3,.5,.35,.2,.28,.12,.16][a]||0,width:8,vol:.38,move:.1,rate:2},{amp:a=>[0,0,0,0,0,.2,0,.3,0,.25,0,.2,0,.12][a]||0,width:9,vol:.16,move:.6,rate:3}]),{sound:"rhodes-satu",semi:3,gain:.3}],["pro-y-brass","Brass film","Gaya Yamaha",b([[0,1],[-12,.55]],[{amp:(a,o)=>Math.pow(a,-.75)/(1+Math.pow(o/1100,2.8)),width:13},{amp:(a,o)=>Math.pow(a,-.6)*(.4+N(o,1700,600))/(1+Math.pow(o/2600,3)),width:18,vol:.65,move:.1}])],["pro-y-orkestra","Orkestra bernapas","Gaya Yamaha",b([[0,1],[12,.75],[-12,.45]],[{amp:F(2200),width:19},{amp:F(5200),width:26,vol:.45,move:.2},{amp:v(3800,1700),width:70,vol:.09,move:.65},{amp:z([[500,140,1],[900,180,.4]]),width:24,vol:.4,move:.8}])],["pro-n-analog","Analog jernih","Gaya Nord",b(T,[{amp:(a,o)=>1/a/(1+Math.pow(o/1500,3.4)),width:8},{amp:(a,o)=>1/a/(1+Math.pow(o/4200,3)),width:14,vol:.55,move:.15}])],["pro-n-tape","String pita lawas","Gaya Nord",b([[0,1],[12,.55]],[{amp:(a,o)=>F(2e3)(a,o)*(o<260?.5:1),width:16},{amp:(a,o)=>v(1300,500)(a,o),width:24,vol:.4,move:.3,rate:3,depth:.7}])],["pro-n-lebar","Supersaw lebar","Gaya Nord",b([[0,1],[12,.7]],[{amp:(a,o)=>1/a/(1+Math.pow(o/5200,2.4)),width:30},{amp:v(5200,2400),width:34,vol:.18,move:.4}])],["pro-k-semesta","Semesta","Gaya Korg",b(T,[{amp:z([[480,120,1],[980,170,.5],[2600,350,.1]]),width:21},{amp:v(1500,600),width:20,vol:.5,move:0},{amp:v(3800,1200),width:24,vol:.28,move:.4}]),{sound:"bell",semi:-9,gain:.35}],["pro-k-gelombang","Gelombang berurut","Gaya Korg",b(T,[{amp:y(600,2.2),width:12},{amp:a=>(a%2?1/a:0)*(a<14),width:13,vol:.55,move:0,rate:6,sharp:4},{amp:v(2200,700),width:15,vol:.5,move:.33,rate:6,sharp:4},{amp:a=>[0,0,1,0,.8,0,0,0,.5][a]||0,width:11,vol:.5,move:.66,rate:6,sharp:4}])],["pro-k-ensemble","Ensemble klasik","Gaya Korg",b([[0,1],[12,.8],[24,.3]],[{amp:V(2300,2.2),width:23},{amp:V(3600,2.4),width:30,vol:.5,move:.25,rate:4,depth:.6}])],["rhodes-satu","Piano elektrik FM","Melodi",D(14,.7,.05,{root:440,d:.8,len:2.2})]];var $=Object.fromEntries(k0.map(([a,o,e,t,n])=>[a,{name:o,cat:e,make:t,hit:n,loop:/^(ibadah|pro)-/.test(a)}])),u0={Kick:.8,Snare:.62,Hat:.45,Perkusi:.55,Kendang:.65,Bass:.55,Akor:.55,Melodi:.42,Efek:.55,Ibadah:.5,"Pad Pro":.5,"Gaya Roland":.5,"Gaya Yamaha":.5,"Gaya Nord":.5,"Gaya Korg":.5};function p0(a,o=44100){t0=7+a.length*131+a.charCodeAt(0)*17;let e=$[a].make(o),t=Array.isArray(e)?e:[e],n=0;for(let r of t){let l=0;for(let h of r)l+=h;l/=r.length;for(let h=0;h<r.length;h++)r[h]-=l*($[a].loop?1:Math.min(1,h/64)),n=Math.max(n,Math.abs(r[h]))}let s=Math.min(t[0].length,Math.floor(o*.004));for(let r of t){let l=u0[$[a].cat]/(n||1);for(let h=0;h<r.length;h++)r[h]*=l*($[a].loop?1:Math.min(1,(r.length-1-h)/s))}return t}var d0=[],d=(a,o,e,...t)=>d0.push([a,{name:o,cat:e,tracks:t.map(([n,s,r=1])=>{let l=/^[xXo.\\s]+$/.test(s),h=l?[...s.replace(/\\s/g,"")]:s.trim().split(/\\s+/);return{sound:n,gain:r,mono:!l,steps:h.map(i=>i==="."?null:l?[0,i==="X"?1:i==="x"?.8:.45]:[+i,.85])}})}]);d("house-kick","House kick","Loop drum",["kick-house","X...x...X...x..."]);d("house-drum","House drum","Loop drum",["kick-house","X...x...X...x..."],["clap-lebar","....x.......x...",.7],["hato","..x...x...x...x.",.45],["hatc","o.o.o.o.o.o.o.oo",.35]);d("house-top","House perkusi","Loop drum",["conga","...x..x....x..x.",.6],["shaker","oxoxoxoxoxoxoxox",.4],["rim","x..x..x...x.x...",.35]);d("house-bass","House bass","Loop bass",["bass-pluck",". . 0 . . . 0 . . 0 . . 0 . 3 . . . 0 . . . 0 . . -2 . . -2 . 0 ."]);d("house-stab","House stab","Loop melodi",["stab-house","0 . . 0 . . 0 . . . 0 . . . . . -4 . . -4 . . -4 . . . -2 . . . . .",.75]);d("house-piano","House piano","Loop melodi",["piano-house","0 . . 0 . . 0 . . 0 . . 0 . 0 . -4 . . -4 . . -4 . . -2 . . -2 . -2 .",.75]);d("techno-drum","Techno drum","Loop drum",["kick-techno","X...X...X...X..."],["hato","..x...x...x...x.",.4],["hat-tipis","oxooxoooxoooxoxo",.35],["clap","....o.......o...",.5]);d("techno-rumble","Techno rumble","Loop bass",["bass-sub",". 0 0 0 . 0 0 0 . 0 0 0 . 0 0 0",.8]);d("techno-acid","Techno acid","Loop bass",["bass-acid","0 . 0 12 . 0 3 . 0 . 10 0 . 0 7 . 0 . 0 12 . 0 3 . 0 5 . 0 12 . -2 .",.75]);d("techno-stab","Techno stab","Loop melodi",["stab-techno",". . . 0 . . . . . . 0 . . . . . . . . 0 . . . . . 1 . . . . . .",.7]);d("techno-perc","Techno perkusi","Loop drum",["woodblock","..x..x..x..x..x.",.4],["tomlo",".......x......x.",.55],["ride","..o...o...o...o.",.3]);d("trap-drum","Trap drum","Loop drum",["kick-808","X.....x...x..... X.....x....x..x."],["snare-trap","........X....... ........X.......",.8],["clap","........x....... ........x.......",.5]);d("trap-hat","Trap hat","Loop drum",["hat-trap","x.x.x.xxx.x.xoxo x.x.xxxxx.x.x.xx",.45],["hato","..............x. ......x.........",.3]);d("trap-808","Trap 808","Loop bass",["bass-808","0 . . . . . 0 . . . 3 . . . . . -4 . . . . . -4 . . . . -2 . . -2 ."]);d("trap-bell","Trap bell","Loop melodi",["bell","0 . . 7 . . 3 . . . 2 . 3 . . . -4 . . 3 . . 0 . . . -2 . 2 . . .",.5]);d("dnb-drum","DnB drum","Loop drum",["kick-dnb","X.........x..... X.........x....."],["snare-dnb","....X.......X... ....X..o....X..o",.85],["hatc","x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.xx",.4],["ride","o...o...o...o... o...o...o...o...",.2]);d("dnb-break","DnB break","Loop drum",["kick-dnb","X.x.......xx....",.9],["snare-dnb","....X..o.o..X..o",.75],["hat-lofi","x.xxx.x.x.xxx.x.",.4]);d("dnb-reese","DnB reese","Loop bass",["bass-reese","0 . . . . . . . . . 0 . . . 3 . -4 . . . . . . . . . -2 . . . . .",.9]);d("dnb-pad","DnB pad","Loop melodi",["pad-hangat","0 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . -4 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",.6]);d("regg-drum","Reggaeton drum","Loop drum",["kick-empuk","X...x...X...x..."],["snare","...x..x....x..x.",.7],["hatc","x.x.x.x.x.x.x.x.",.35],["tamborin","....o.......o...",.3]);d("regg-bass","Reggaeton bass","Loop bass",["bass-sub","0 . . 0 . . 0 . -4 . . -4 . . -4 . -2 . . -2 . . -2 . 3 . . 3 . . 2 ."]);d("regg-pluck","Reggaeton pluck","Loop melodi",["pluck","0 . . 3 . . 7 . 3 . . -4 . . 0 . -2 . . 2 . . 5 . 3 . . 7 . . 2 .",.5]);d("koplo-kendang","Koplo kendang","Loop drum",["kendang-dut","....x.......x.x. ....x...x...x.xx"],["kendang-tak","x.x...x.x.x...x. x.x...x.x.x.x...",.6],["kendang-tung","...x...x...x...x ...x...x..x..x..",.6],["kendang-dang","x...............  x...............",.7]);d("koplo-drum","Koplo drum","Loop drum",["kick-empuk","X...x...X...x..."],["snare","..x...x...x...x.",.5],["tamborin","x.x.x.x.x.x.x.x.",.35]);d("koplo-bass","Koplo bass","Loop bass",["bass-koplo","0 . . . 7 . 0 . . . 0 . 7 . . . -4 . . . 3 . -4 . . . -2 . 5 . -2 ."]);d("koplo-orgen","Koplo orgen","Loop melodi",["orgen","7 . . 5 3 . 2 . 3 . . . . . . . 3 . . 2 0 . -2 . 0 . . . . . . .",.45]);d("koplo-suling","Koplo suling","Loop melodi",["suling","0 . 3 . 5 . 7 . . . 10 . 7 . . . 8 . 7 . 5 . 3 . 5 . . . . . . .",.5]);d("lofi-drum","Lo-fi drum","Loop drum",["kick-lofi","X......x..x....."],["snare-lofi","....x.......x..o",.8],["hat-lofi","x.xox.x.x.xox.xo",.4]);d("lofi-bass","Lo-fi bass","Loop bass",["bass-sub","0 . . . . . 0 . . . 7 . . . . . -4 . . . . . -4 . . . 3 . -2 . . .",.9]);d("lofi-rhodes","Lo-fi rhodes","Loop melodi",["rhodes","0 . . . . . . . . . 0 . . . . . . . . . . . . . . . . . . . . .",.7],["rhodes-mayor",". . . . . . . . . . . . . . . . -4 . . . . . . . . . -2 . . . . .",.7]);d("lofi-kalimba","Lo-fi kalimba","Loop melodi",["kalimba",". . 7 . . 3 . . 10 . . . 7 . . . . . 8 . . 3 . . 7 . . . 5 . . .",.5]);var b0=Object.fromEntries(d0.map(([a,o])=>["p:"+a,{...o,steps:Math.max(...o.tracks.map(e=>e.steps.length))}]));var a0=0;onmessage=a=>{if(a.data==="start")clearInterval(a0),a0=setInterval(()=>postMessage("tick"),25);else if(a.data==="stop")clearInterval(a0),a0=0;else{let o=p0(a.data);postMessage({id:a.data,ch:o},o.map(e=>e.buffer))}};})();\n', project.banks.flatMap((b) => b.pads.map((p) => p.sound).filter(Boolean)));
+  var clock = isRemote ? null : new Clock({ audio, project, on: {
+    pulse: (...a) => engine.pulse(...a),
+    run: (on) => audio.beat(on),
+    state: () => drawBar(),
+    tempo: () => drawTempo(),
+    rec: () => {
+      save();
+      if (mode === "seq") queueSeq();
+    },
+    step(s, t) {
+      setTimeout(() => showStep(s), s < 0 ? 0 : Math.max(0, (t - audio.now()) * 1e3));
+    }
+  } });
+  audio.ontick = () => clock == null ? void 0 : clock.tick();
   var deck = isRemote ? null : new Mixdeck({
     onstate() {
       engine.deckState(deck.lit);
@@ -2980,10 +4080,17 @@ ${out.join("\n")}
     onlink() {
       drawChip();
       if (mode === "link") drawDeck();
+    },
+    onclock(bpm, beat, delay) {
+      if (project.follow) {
+        const was = clock.following;
+        clock.sync(bpm, beat, delay + project.offset / 1e3);
+        if (!was) drawTempo();
+      }
     }
   });
   var deckSig = "";
-  var engine = isRemote ? new RemoteEngine(`ws://${location.host}/ws${location.search}`, {}) : new Engine({ midi, audio, project, deck });
+  var engine = isRemote ? new RemoteEngine(`ws://${location.host}/ws${location.search}`, {}) : new Engine({ midi, audio, project, deck, clock });
   Object.assign(engine.on, {
     paint(k, on) {
       var _a2;
@@ -2997,7 +4104,7 @@ ${out.join("\n")}
     bank() {
       drawBanks();
       drawGrid();
-      if (mode === "edit") drawPanel();
+      if (PICK.has(mode)) drawPanel();
     },
     ports() {
       drawChip();
@@ -3022,6 +4129,7 @@ ${out.join("\n")}
       });
     }
   });
+  window.__mg = { clock, audio, engine };
   var monT = 0;
   function describe(b) {
     const ch = String((b[0] & 15) + 1).padStart(2), t = { 8: "Note off", 9: b[2] ? "Note on " : "Note off", 10: "Tekanan ", 11: "CC      ", 12: "Program " }[b[0] >> 4] || "Lainnya ";
@@ -3045,6 +4153,9 @@ ${out.join("\n")}
     project = p;
     engine.setProject(p);
     audio.setLevel(p.master);
+    audio.key = p.key;
+    audio.need(p.banks.flatMap((b) => b.pads.map((x) => x.sound).filter(Boolean)));
+    if (!clock.following) clock.setBpm(p.bpm);
     save();
     host == null ? void 0 : host.project();
     drawAll();
@@ -3052,15 +4163,18 @@ ${out.join("\n")}
   var ICON = {
     main: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+    lib: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    seq: '<path d="M4 6h4v4H4zM10 6h4v4h-4zM16 14h4v4h-4zM4 14h4v4H4z"/><path d="M18 6v4M12 14v4"/>',
     link: '<path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/>',
     look: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
   };
-  var MODES = isRemote ? [] : [["main", "Main"], ["edit", "Edit"], ["link", "Koneksi"], ["look", "Setelan"]];
+  var MODES = isRemote ? [] : [["main", "Main"], ["edit", "Edit"], ["lib", "Suara"], ["seq", "Pola"], ["link", "Koneksi"], ["look", "Setelan"]];
   function drawNav() {
     $("nav").innerHTML = MODES.map(([m, n]) => `<button data-mode="${m}" aria-current="${m === mode}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m]}</svg>${n}</button>`).join("");
     $("nav").hidden = !MODES.length;
   }
   function setMode(m) {
+    if (mode === "lib" && m !== "lib") stopPreview();
     mode = m;
     $("app").dataset.mode = m;
     drawNav();
@@ -3069,8 +4183,8 @@ ${out.join("\n")}
     $("panel").scrollTop = 0;
   }
   function drawBanks() {
-    const wide = project.view === 8;
-    $("banks").innerHTML = project.banks.map((b, i) => `<button role="tab" data-bank="${i}" aria-selected="${i === engine.bank}" class="${wide && (i & 4) === (engine.bank & 4) ? "near" : ""}" title="${esc2(b.name)}">${LET[i]}<span>${esc2(b.name)}</span></button>`).join("");
+    const wide2 = project.view === 8;
+    $("banks").innerHTML = project.banks.map((b, i) => `<button role="tab" data-bank="${i}" aria-selected="${i === engine.bank}" class="${wide2 && (i & 4) === (engine.bank & 4) ? "near" : ""}" title="${esc2(b.name)}">${LET[i]}<span>${esc2(b.name)}</span></button>`).join("");
   }
   function drawGrid() {
     const size = project.view === 8 ? 64 : 16, g = $("grid");
@@ -3078,13 +4192,15 @@ ${out.join("\n")}
     padEls.clear();
     g.innerHTML = Array.from({ length: size }, (_, s) => {
       const [b, p] = locate(s, size, engine.bank), d = project.banks[b].pads[p], k = `${b}:${p}`;
-      const cls = ["pad", d.type === "none" && !d.sound && "empty", engine.lit(k) && "lit", mode === "edit" && b === engine.bank && p === sel && "sel"].filter(Boolean).join(" ");
-      const sub = d.type === "note" ? noteName(d.num) : d.type === "cc" ? `CC ${d.num}` : d.type === "pc" ? `Prog ${d.num}` : "Suara";
-      return `<div class="${cls}" data-k="${k}" data-slot="${s}" style="--p:rgb(${padColor(project, d, p)})"><b>${esc2(deckName(d))}</b><small>${sub}</small></div>`;
+      const cls = ["pad", endless(d.sound) && "clip", d.chord && isChordName(d.name) && "key", d.type === "none" && !d.sound && "empty", engine.lit(k) && "lit", PICK.has(mode) && b === engine.bank && p === sel && "sel"].filter(Boolean).join(" ");
+      const sub = d.type === "note" ? noteName(d.num) : d.type === "cc" ? `CC ${d.num}` : d.type === "pc" ? `Prog ${d.num}` : "Suara", loop2 = endless(d.sound);
+      return `<div class="${cls}" data-k="${k}" data-slot="${s}" style="--p:rgb(${padColor(project, d, p)})"><b>${esc2(deckName(d))}</b><small>${loop2 ? LOOPS2[d.sound] ? "Loop" : "Pad panjang" : sub}</small></div>`;
     }).join("");
     for (const el of g.children) padEls.set(el.dataset.k, el);
   }
   function deckName(d) {
+    var _a2;
+    if (d.chord && isChordName(d.name)) return chordName(d, ((_a2 = SOUNDS[d.sound]) == null ? void 0 : _a2.cat) === "Ibadah" ? 0 : project.key);
     const m = (deck == null ? void 0 : deck.linked) && /^smp([1-8])/.exec(d.md || "");
     return m && /^Sampler \d+$/.test(d.name) ? deck.smp[m[1] - 1] || d.name : d.name;
   }
@@ -3120,6 +4236,7 @@ ${out.join("\n")}
   }
   function drawAll() {
     drawTheme();
+    drawBar();
     drawNav();
     drawBanks();
     drawGrid();
@@ -3134,8 +4251,10 @@ ${out.join("\n")}
       el.innerHTML = "";
       return;
     }
-    el.innerHTML = mode === "edit" ? editPanel() : mode === "link" ? linkPanel() : lookPanel();
+    el.innerHTML = mode === "edit" ? editPanel() : mode === "lib" ? libPanel() : mode === "seq" ? seqPanel() : mode === "link" ? linkPanel() : lookPanel();
     el.scrollTop = y;
+    const chip = el.querySelector(".chips [aria-pressed=true]");
+    if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 60;
   }
   var actKey = (d) => {
     var _a2;
@@ -3144,6 +4263,7 @@ ${out.join("\n")}
   var ACTIONS = /* @__PURE__ */ new Map();
   for (const b of defaultProject().banks) for (const p of b.pads) if (p.mx || p.md) ACTIONS.set(actKey(p), { name: `${b.name}: ${p.name}`, md: p.md, mx: p.mx, fb: p.fb });
   for (const a of extraActions()) ACTIONS.set(actKey(a), a);
+  var sec = (v) => `${String(Math.round(v * 10) / 10).replace(".", ",")} detik`;
   function editPanel() {
     const bank = project.banks[engine.bank], d = bank.pads[sel];
     const users = [...samples.mem.keys()], sw = SWATCHES.map((c) => {
@@ -3151,16 +4271,23 @@ ${out.join("\n")}
       return `<button data-color="${c ?? ""}" aria-pressed="${c === d.color}" aria-label="${c ?? "Ikuti tema"}" style="background:${col}"></button>`;
     }).join("");
     return `<h2>Pad ${sel + 1}, bank ${LET[engine.bank]}</h2>
-  <div class="row"><label class="f">Nama pad<input id="eName" maxlength="24" value="${esc2(d.name)}"></label>
+  <div class="row"><label class="f">Nama pad<input id="eName" maxlength="24" value="${esc2(d.chord ? deckName(d) : d.name)}"></label>
   <label class="f">Nama bank<input id="eBank" maxlength="24" value="${esc2(bank.name)}"></label></div>
   <div class="sw">${sw}</div>
-  ${seg("mode", d.mode, [["hold", "Tahan"], ["toggle", "Nyala/mati"], ["trigger", "Sekali tekan"]])}
+  ${seg("mode", d.mode, [["hold", "Tahan"], ["toggle", "Nyala/mati"], ...endless(d.sound) ? [] : [["trigger", "Sekali tekan"]]])}
   <h2>Suara</h2>
-  <div class="row"><label class="f">Suara pad<select id="eSound">${opt("", "Tanpa suara", d.sound ?? "")}${Object.entries(SOUNDS).map(([id, [n]]) => opt(id, n, d.sound)).join("")}${users.map((id) => opt(id, id.replace(/^u:\w+:/, ""), d.sound)).join("")}</select></label>
+  <div class="row"><label class="f">Suara pad<select id="eSound">${opt("", "Tanpa suara", d.sound ?? "")}${CATS.map((c) => `<optgroup label="${c}">${Object.entries({ ...SOUNDS, ...LOOPS2 }).filter(([, s]) => s.cat === c).map(([id, s]) => opt(id, s.name, d.sound)).join("")}</optgroup>`).join("")}${users.length ? `<optgroup label="Suara saya">${users.map((id) => opt(id, soundName(id), d.sound)).join("")}</optgroup>` : ""}</select></label>
   <label class="f">Grup choke<select id="eChoke">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => opt(n, n || "Tidak ada", d.choke)).join("")}</select></label>
+  <label class="f">Akor<select id="eChord">${["", "5", "maj", "min", "add9", "maj7", "m7", "7", "sus2", "sus4"].map((v) => [v, CHORD_NAMES[v]]).map(([v, n]) => opt(v, n, d.chord)).join("")}</select></label>
   <label class="f">Volume pad<input type="range" id="eGain" min="0" max="1.5" step="0.01" value="${d.gain}"></label>
-  <label class="f">Nada ${d.pitch > 0 ? "+" : ""}${d.pitch}<input type="range" id="ePitch" min="-24" max="24" value="${d.pitch}"></label></div>
-  <div class="btns"><button class="btn" data-do="sample">Muat file suara</button></div>
+  <label class="f">Nada ${d.pitch > 0 ? "+" : ""}${d.pitch}<input type="range" id="ePitch" min="-24" max="24" value="${d.pitch}"></label>
+  <label class="f">Kiri dan kanan<input type="range" id="ePan" min="-1" max="1" step="0.05" value="${d.pan}"></label>
+  <label class="f">Filter (kiri: redup, kanan: tipis)<input type="range" id="eFilter" min="-1" max="1" step="0.02" value="${d.filter}"></label>
+  <label class="f">Echo<input type="range" id="eEcho" min="0" max="1" step="0.02" value="${d.echo}"></label>
+  <label class="f">Reverb<input type="range" id="eVerb" min="0" max="1" step="0.02" value="${d.verb}"></label>
+  <label class="f">Masuk perlahan <span id="atText">${sec(d.attack)}</span><input type="range" id="eAttack" min="0" max="8" step="0.1" value="${d.attack}"></label>
+  <label class="f">Keluar perlahan <span id="reText">${sec(d.release)}</span><input type="range" id="eRelease" min="0" max="8" step="0.1" value="${d.release}"></label></div>
+  <div class="btns"><button class="btn" data-go="lib">Buka pustaka</button><button class="btn" data-do="sample">Muat file suara</button></div>
   <h2>Pesan MIDI</h2>
   <div class="row"><label class="f">Jenis<select id="eType">${[["note", "Note"], ["cc", "Control Change"], ["pc", "Program Change"], ["none", "Tidak ada"]].map(([v, n]) => opt(v, n, d.type)).join("")}</select></label>
   <label class="f">${d.type === "note" ? `Nomor (${noteName(d.num)})` : "Nomor"}<input id="eNum" type="number" inputmode="numeric" min="0" max="127" value="${d.num}"></label>
@@ -3194,8 +4321,8 @@ ${out.join("\n")}
     return "Colokkan controller lewat USB. MixGrid langsung mengenalinya.";
   }
   function linkPanel() {
-    const list = [...engine.byId.values()].filter((x) => !x.port.id.startsWith("v:"));
-    const ports = list.map((x) => {
+    const list2 = [...engine.byId.values()].filter((x) => !x.port.id.startsWith("v:"));
+    const ports = list2.map((x) => {
       const roles = x.port.dir === "in" ? ["controller", "feedback", "off"] : ["app", "led", "off"];
       const info = x.role !== "controller" ? x.port.dir === "in" ? "Masuk" : "Keluar" : x.learn ? "Pad hasil Ajari pad" : x.profile.name;
       return `<div class="port"><div><b>${esc2(x.port.name)}</b><small>${esc2(info)}</small></div>
@@ -3206,8 +4333,8 @@ ${out.join("\n")}
     const [, steps] = GUIDE[guide];
     return `<div id="deck">${deckPanel()}</div>
   <h2>Controller dan port</h2>${ports || ""}
-  ${list.length ? "" : `<p>${noPorts()}</p>`}
-  ${list.some((x) => x.role === "controller" && !x.learn && x.profile === GENERIC) ? '<p style="margin-top:12px">Pad tidak cocok posisinya? Tekan <strong>Ajari pad</strong>, lalu tekan pad satu per satu. Cara ini berlaku untuk semua controller yang mengirim MIDI.</p>' : ""}
+  ${list2.length ? "" : `<p>${noPorts()}</p>`}
+  ${list2.some((x) => x.role === "controller" && !x.learn && x.profile === GENERIC) ? '<p style="margin-top:12px">Pad tidak cocok posisinya? Tekan <strong>Ajari pad</strong>, lalu tekan pad satu per satu. Cara ini berlaku untuk semua controller yang mengirim MIDI.</p>' : ""}
   <h2>Aplikasi DJ lain</h2>
   <label class="f" style="margin-bottom:12px">Aplikasi tujuan<select id="guide">${Object.entries(GUIDE).slice(1).map(([k, [n]]) => opt(k, n, guide)).join("")}</select></label>
   ${win ? '<p>Windows butuh satu port penghubung. Pasang <a href="https://www.tobias-erichsen.de/software/loopmidi.html" target="_blank" rel="noopener">loopMIDI</a>, buat satu port, lalu port itu otomatis muncul di sini.</p>' : ""}
@@ -3220,9 +4347,9 @@ ${out.join("\n")}
   function deckPanel() {
     const ok = deck.linked, here = deckUrl();
     const same = here.startsWith(location.origin + "/");
-    const list = ok ? deck.decks.map((d, i) => `<div class="port"><div><b>Deck ${i + 1}: ${esc2(d.title || "belum ada lagu")}</b><small>${d.bpm ? `${String(d.bpm).replace(".", ",")} BPM, ` : ""}${d.playing ? "diputar" : "berhenti"}</small></div></div>`).join("") : "";
+    const list2 = ok ? deck.decks.map((d, i) => `<div class="port"><div><b>Deck ${i + 1}: ${esc2(d.title || "belum ada lagu")}</b><small>${d.bpm ? `${String(d.bpm).replace(".", ",")} BPM, ` : ""}${d.playing ? "diputar" : "berhenti"}</small></div></div>`).join("") : "";
     if (embedded) return "<h2>Mixdeck</h2><p>Halaman coba ini tidak bisa tersambung ke Mixdeck. Buka MixGrid dari menu MixGrid di Mixdeck.</p>";
-    return `<h2>Mixdeck</h2>${ok ? `<p><strong>Tersambung</strong> ${deck.via === "peer" ? `ke perangkat lain (kode ${esc2(deck.code)})` : "di browser ini"}.</p>${list}<div class="btns" style="margin-top:12px">${deck.code ? '<button class="btn" data-do="deck-off">Putuskan</button>' : ""}</div>` : `<p>${esc2(deck.error || (deck.code ? "Menyambung ke Mixdeck…" : same ? "Di perangkat ini: buka Mixdeck di tab lain, langsung tersambung. Dari phone atau tablet: tekan MixGrid di Mixdeck pada laptop, lalu pindai kode QR atau ketik kodenya." : "Di Mixdeck, tekan MixGrid, lalu pindai kode QR atau ketik kodenya di sini."))}</p>
+    return `<h2>Mixdeck</h2>${ok ? `<p><strong>Tersambung</strong> ${deck.via === "peer" ? `ke perangkat lain (kode ${esc2(deck.code)})` : "di browser ini"}.</p>${list2}<div class="btns" style="margin-top:12px">${deck.code ? '<button class="btn" data-do="deck-off">Putuskan</button>' : ""}</div>` : `<p>${esc2(deck.error || (deck.code ? "Menyambung ke Mixdeck…" : same ? "Di perangkat ini: buka Mixdeck di tab lain, langsung tersambung. Dari phone atau tablet: tekan MixGrid di Mixdeck pada laptop, lalu pindai kode QR atau ketik kodenya." : "Di Mixdeck, tekan MixGrid, lalu pindai kode QR atau ketik kodenya di sini."))}</p>
     <div class="row" style="align-items:end"><label class="f">Kode Mixdeck<input id="deckCode" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc2(deck.code)}"></label><button class="btn go" data-do="deck-on">Sambungkan</button></div>
     <div class="btns">${same ? `<a class="btn" href="${esc2(here)}" target="_blank" rel="noopener">Buka Mixdeck</a>` : ""}${deck.code ? '<button class="btn" data-do="deck-off">Batal</button>' : ""}</div>`}`;
   }
@@ -3273,15 +4400,226 @@ ${out.join("\n")}
   <label class="f">Kekuatan tetap ${project.fixedVel}<input type="range" id="fixedVel" min="1" max="127" value="${project.fixedVel}"></label>
   <h2>Set</h2><p>Set menyimpan semua bank, pad, dan sampel kamu dalam satu file.</p>
   <div class="btns">${canSave() ? '<button class="btn" data-do="export">Ekspor set</button>' : ""}<button class="btn" data-do="import">Impor set</button><button class="btn" data-do="resetall">Mulai dari awal</button></div>
-  <h2>Keyboard</h2><p>Pad 1 sampai 16 ada di tombol 1 2 3 4, Q W E R, A S D F, dan Z X C V. Bank diganti dengan panah kiri dan kanan. Esc menghentikan semuanya.</p>`;
+  <h2>Keyboard</h2><p>Pad 1 sampai 16 ada di tombol 1 2 3 4, Q W E R, A S D F, dan Z X C V. Spasi memutar pola. Bank diganti dengan panah kiri dan kanan. Esc menghentikan semuanya.</p>`;
+  }
+  var whole = null;
+  var libTab = "tpl";
+  var cat = "Kick";
+  var find = "";
+  var previewing = null;
+  var sets = [];
+  var delArm = -1;
+  try {
+    const s = JSON.parse(localStorage.getItem("mixgrid-sets") || "[]");
+    if (Array.isArray(s)) sets = s.filter((x) => (x == null ? void 0 : x.project) && typeof x.name === "string");
+  } catch {
+  }
+  var saveSets = () => {
+    try {
+      localStorage.setItem("mixgrid-sets", JSON.stringify(sets));
+      return true;
+    } catch {
+      toast("Penyimpanan penuh. Ekspor set sebagai file di Setelan.");
+      return false;
+    }
+  };
+  var sounds = () => {
+    const q = find.trim().toLowerCase(), all = [...Object.entries({ ...SOUNDS, ...LOOPS2 }).map(([id, s]) => [id, s.name, s.cat]), ...[...samples.mem.keys()].map((id) => [id, soundName(id), "Suara saya"])];
+    return all.filter(([, n, c]) => q ? `${n} ${c}`.toLowerCase().includes(q) : c === cat);
+  };
+  function soundRows() {
+    const rows = sounds(), d = project.banks[engine.bank].pads[sel];
+    return rows.map(([id, n, c]) => `<div class="snd${d.sound === id ? " used" : ""}"><button class="hear" data-hear="${esc2(id)}" aria-pressed="${previewing === id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${previewing === id ? "M7 6h3v12H7zM14 6h3v12h-3z" : "M8 5l11 7-11 7z"}"/></svg><span>${esc2(n)}<small>${find ? c : LOOPS2[id] ? `${LOOPS2[id].steps / 16} bar` : ""}</small></span></button>${c === "Suara saya" ? `<button class="btn" data-delsnd="${esc2(id)}">Hapus</button>` : ""}<button class="btn" data-use="${esc2(id)}"${d.sound === id ? " disabled" : ""}>${d.sound === id ? "Terpasang" : "Pasang"}</button></div>`).join("") || `<p>${find ? "Tidak ada suara dengan nama itu." : "Belum ada suara. Muat WAV, MP3, atau file audio lain dari perangkat ini."}</p>`;
+  }
+  function libPanel() {
+    const head = seg("lib", libTab, [["tpl", "Template"], ["snd", "Pustaka"], ["sets", "Set saya"]]);
+    if (libTab === "tpl") return head + `<p>Bank A sampai D berisi suara MixGrid, bank E sampai H mengendalikan Mixdeck. Tema dan controller tidak berubah.</p><div class="tpl">${TEMPLATES.map((t) => `<button data-tpl="${t.id}"><b>${esc2(t.name)}</b><span>${esc2(t.about)}</span>${t.bpm ? `<i>${t.bpm} BPM</i>` : ""}</button>`).join("")}</div>`;
+    if (libTab === "sets") return head + `<div class="row" style="align-items:end"><label class="f">Nama set<input id="setName" maxlength="40" value="Set ${sets.length + 1}"></label><button class="btn go" data-do="set-save">Simpan set ini</button></div>
+    ${sets.map((s, i) => `<div class="snd"><button class="hear" data-setload="${i}"><span>${esc2(s.name)}<small>${Math.round(s.project.bpm || 120)} BPM</small></span></button><button class="btn" data-setdel="${i}">${delArm === i ? "Yakin hapus?" : "Hapus"}</button><button class="btn" data-setload="${i}">Muat</button></div>`).join("") || "<p>Set yang disimpan di sini bisa dimuat kapan saja di perangkat ini.</p>"}`;
+    return head + `<label class="f" style="margin-bottom:12px">Cari suara<input id="find" type="search" autocomplete="off" value="${esc2(find)}"></label>
+    <div class="chips"${find ? " hidden" : ""}>${[...CATS, "Suara saya"].map((c) => `<button data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
+    <div id="scope">${scopeRow()}</div><div id="snds">${soundRows()}</div><div id="note">${brandNote()}</div><div class="btns" style="margin-top:14px"><button class="btn" data-do="sample">Muat file suara</button><button class="btn" data-do="kbd">Buat pad dari rekaman keyboard</button></div><p>Punya Roland, Yamaha, Nord, atau Korg? Rekam satu nada C yang ditahan 8 detik atau lebih, lalu muat di sini. MixGrid menyambungnya menjadi pad tanpa putus dan memainkannya sebagai akor.</p>`;
+  }
+  function isWhole() {
+    return whole ?? project.banks[engine.bank].pads.some((d) => d.chord);
+  }
+  function scopeRow() {
+    return sounds().some(([id]) => isPro(id)) ? `<div class="f">Tombol Pasang mengisi${seg("whole", isWhole(), [[true, `Seluruh bank ${LET[engine.bank]}`], [false, `Pad ${sel + 1} saja`]])}</div>` : `<p>Memasang ke <strong>pad ${sel + 1}, bank ${LET[engine.bank]}</strong>. Tekan pad lain untuk pindah.</p>`;
+  }
+  function brandNote() {
+    return !find && BRANDS.includes(cat) ? '<p style="margin-top:14px">Dibuat ulang dengan sintesis yang meniru karakternya. Bukan suara pabrik, dan MixGrid tidak berafiliasi dengan merek ini.</p>' : "";
+  }
+  var drawSounds = () => {
+    if ($("snds")) {
+      $("snds").innerHTML = soundRows();
+      $("scope").innerHTML = scopeRow();
+      $("note").innerHTML = brandNote();
+    }
+  };
+  function stopPreview() {
+    if (previewing) {
+      clock.unlaunch("preview", true);
+      audio.stop("preview");
+      previewing = null;
+    }
+  }
+  function hear(id) {
+    const was = previewing;
+    stopPreview();
+    if (was === id && endless(id)) return drawSounds();
+    const d = { sound: id, gain: 1, pitch: 0, choke: 0, mode: "hold", ...endless(id) && !LOOPS2[id] ? { attack: 0.6, release: 1, verb: 0.35, chord: isPro(id) ? "maj" : "" } : {} };
+    audio.unlock();
+    if (LOOPS2[id]) {
+      previewing = id;
+      clock.launch("preview", d, 110);
+    } else {
+      audio.play("preview", d, 110);
+      previewing = endless(id) ? id : null;
+    }
+    drawSounds();
+  }
+  function useSound(id) {
+    stopPreview();
+    if (isWhole() && isPro(id)) {
+      engine.panic();
+      commit((p) => {
+        const b = p.banks[engine.bank], chords = b.pads.filter((d) => d.chord);
+        if (chords.length) for (const d of chords) d.sound = id;
+        else {
+          b.pads = chordBank(id, "b");
+          b.name = soundName(id).slice(0, 24);
+        }
+      });
+      audio.need([id]);
+      return toast(`${soundName(id)} dipasang ke bank ${LET[engine.bank]}`);
+    }
+    settle();
+    const { name, ...rest } = { attack: 0, release: 0, verb: 0, gain: 1, ...padFor(id) };
+    commit(() => {
+      const d = cur(), old = soundName(d.sound);
+      Object.assign(d, SOUNDS[id] || LOOPS2[id] || endless(id) ? rest : { sound: id });
+      if (!d.name || d.name === old || /^Pad \d+$/.test(d.name) || !d.md) d.name = (name || soundName(id)).slice(0, 24);
+    });
+    audio.need([id]);
+  }
+  function loadProject(p, text) {
+    stopPreview();
+    undo.push(JSON.stringify(project));
+    replace(p);
+    toast(text);
+  }
+  var ROLL = [[0, "Mati"], [4, "1/4"], [2, "1/8"], [4 / 3, "1/8T"], [1, "1/16"], [0.5, "1/32"]];
+  var rollsOpen = false;
+  var taps = [];
+  var recorder = null;
+  var recT = 0;
+  var page = 0;
+  var bpmText = () => String(Math.round(clock.bpm * 10) / 10).replace(".", ",");
+  function drawBar() {
+    if (isRemote) {
+      $("bar").hidden = true;
+      return;
+    }
+    if (!clock || $("bar") === null) return;
+    const b = (id, on, label, body, cls = "") => `<button data-t="${id}" class="${cls}" aria-pressed="${!!on}" aria-label="${label}" title="${label}">${body}</button>`, ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    $("bar").innerHTML = b("play", clock.playing, clock.playing ? "Hentikan pola" : "Putar pola", ic(clock.playing ? '<path class="fill" d="M6 6h12v12H6z"/>' : '<path class="fill" d="M7 5l12 7-12 7z"/>'), "go") + b("rec", clock.rec, "Rekam pukulan ke pola", ic('<circle class="fill" cx="12" cy="12" r="6"/>'), "rec") + `<button data-t="tap" id="tempo" aria-label="Ketuk untuk mengatur tempo"></button>` + b("metro", clock.metro, "Metronom", ic('<path d="M8 4h8l3 16H5zM12 15l5-9"/>')) + b("roll", clock.repeat || rollsOpen, "Ulang otomatis selama pad ditahan", clock.repeat ? ROLL.find(([g]) => g === clock.repeat)[1] : "Ulang");
+    $("rolls").hidden = !rollsOpen;
+    $("rolls").innerHTML = rollsOpen ? seg("roll", clock.repeat, ROLL).replace(/^<div class="seg"/, '<div class="seg" aria-label="Kecepatan ulang"') : "";
+    drawTempo();
+  }
+  function drawTempo() {
+    const e = $("tempo");
+    if (e && clock) e.innerHTML = `<b>${bpmText()}</b><small>${clock.following ? "ikut Mixdeck" : "ketuk tempo"}</small>`;
+  }
+  function tapTempo(t) {
+    if (clock.following) return toast("Tempo sedang mengikuti Mixdeck. Matikan di menu Pola.");
+    if (taps.length && t - taps.at(-1) > 2e3) taps = [];
+    taps.push(t);
+    if (taps.length > 8) taps.shift();
+    if (taps.length >= 3) setBpm(Math.round(6e4 * (taps.length - 1) / (taps.at(-1) - taps[0])));
+  }
+  function setBpm(v) {
+    var _a2;
+    clock.setBpm(v);
+    if (!clock.following) project.bpm = Math.round(clock.bpm * 10) / 10;
+    save();
+    if (mode === "seq" && ((_a2 = document.activeElement) == null ? void 0 : _a2.id) !== "bpm" && $("bpm")) $("bpm").value = project.bpm;
+  }
+  var lastStep = -1;
+  function showStep(s) {
+    if (s === lastStep) return;
+    lastStep = s;
+    if (mode !== "seq") return;
+    for (const e of document.querySelectorAll(".now")) e.classList.remove("now");
+    if (s >= 0) for (const e of document.querySelectorAll(`[data-step="${s}"]`)) e.classList.add("now");
+  }
+  var seqQ = 0;
+  var queueSeq = () => {
+    if (!seqQ) seqQ = requestAnimationFrame(() => {
+      seqQ = 0;
+      if (mode === "seq") drawPanel();
+    });
+  };
+  var KEYNAME = ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"];
+  var keyName = (k) => `${KEYNAME[(k + 15) % 12]} mayor, ${KEYNAME[(k + 12) % 12]} minor`;
+  var level = (v) => !v ? 0 : v > 115 ? 3 : v > 75 ? 2 : 1;
+  function seqPanel() {
+    const { seq } = project, k = `${engine.bank}:${sel}`, d = project.banks[engine.bank].pads[sel], row = seq.tracks[k] || [], loop2 = LOOPS2[d.sound];
+    page = Math.min(page, seq.bars - 1);
+    const tracks = Object.entries(seq.tracks).filter(([, r]) => r.slice(0, seq.bars * 16).some(Boolean));
+    return `<h2>${esc2(deckName(d) || `Pad ${sel + 1}`)}</h2>
+  ${loop2 || endless(d.sound) ? "<p>Pad ini berisi suara yang terus berbunyi, jadi tidak perlu pola. Pilih pad lain untuk menyusun langkah.</p>" : `<div class="steps">${Array.from({ length: 16 }, (_, i) => {
+      const n = page * 16 + i;
+      return `<button data-step="${n}" class="l${level(row[n])}" aria-label="Langkah ${n + 1}, ${["mati", "pelan", "normal", "keras"][level(row[n])]}"></button>`;
+    }).join("")}</div>
+  <p>Tekan langkah untuk normal, keras, pelan, lalu mati. Atau tekan tombol rekam dan mainkan pad.</p>`}
+  <div class="row two"><div class="f">Panjang pola${seg("bars", seq.bars, [[1, "1 bar"], [2, "2 bar"], [4, "4 bar"]])}</div>${seq.bars > 1 ? `<div class="f">Bar yang diedit${seg("page", page, Array.from({ length: seq.bars }, (_, i) => [i, i + 1]))}</div>` : ""}</div>
+  ${tracks.length ? `<div class="tracks">${tracks.map(([t, r]) => {
+      const [b, p] = t.split(":").map(Number), x = project.banks[b].pads[p];
+      return `<button data-track="${t}" aria-pressed="${t === k}"><span>${LET[b]} ${esc2(x.name || `Pad ${p + 1}`)}</span><i>${r.slice(page * 16, page * 16 + 16).map((v) => `<u class="l${level(v)}"></u>`).join("")}</i></button>`;
+    }).join("")}</div>` : "<p>Pola masih kosong.</p>"}
+  <div class="btns"><button class="btn" data-do="clear-row"${row.some(Boolean) ? "" : " disabled"}>Kosongkan pad ini</button><button class="btn" data-do="clear-seq"${tracks.length ? "" : " disabled"}>Kosongkan pola</button><button class="btn" data-do="undo"${undo.length ? "" : " disabled"}>Urungkan</button></div>
+  <h2>Tempo dan nada</h2>
+  <div class="row"><label class="f">Tempo (BPM)<input id="bpm" type="number" inputmode="decimal" min="40" max="240" step="0.1" value="${project.bpm}"></label>
+  <label class="f">Nada dasar<select id="key">${Array.from({ length: 12 }, (_, i) => i - 5).map((n) => opt(n, keyName(n), project.key)).join("")}</select></label>
+  <label class="f">Swing<input type="range" id="swing" min="0" max="1" step="0.05" value="${seq.swing}"></label></div>
+  <div class="f">Loop mulai${seg("launch", project.launch, [[0, "Langsung"], [1, "Di ketukan"], [4, "Di awal bar"]])}</div>
+  <div class="f">Tempo Mixdeck${seg("follow", project.follow, [[true, "Ikuti otomatis"], [false, "Tempo sendiri"]])}</div>
+  ${project.follow ? `<label class="f">Geser ketukan <span id="offText">${project.offset} ms</span><input type="range" id="offset" min="-200" max="200" step="1" value="${project.offset}"></label>` : ""}
+  ${canSave() ? `<h2>Rekam audio</h2><p>Merekam semua suara MixGrid menjadi file WAV. Lagu dari Mixdeck tidak ikut terekam.</p><div class="btns"><button class="btn${recorder ? " go" : ""}" data-do="wav">${recorder ? "Selesai dan simpan" : "Mulai rekam"}</button><span id="recTime"></span></div>` : ""}`;
+  }
+  async function toggleWav() {
+    if (recorder) {
+      const r = recorder;
+      recorder = null;
+      clearInterval(recT);
+      const bytes = await r.stop();
+      drawPanel();
+      return saveFile(`MixGrid-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16).replace(/[T:]/g, "-")}.wav`, bytes);
+    }
+    try {
+      recorder = await audio.record();
+    } catch {
+      return toast("Perangkat ini tidak bisa merekam audio");
+    }
+    recT = setInterval(() => {
+      const s = (recorder == null ? void 0 : recorder.seconds()) || 0;
+      if ($("recTime")) $("recTime").textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      if (s > 1200) {
+        toast("Rekaman berhenti di 20 menit");
+        toggleWav();
+      }
+    }, 250);
+    drawPanel();
   }
   var canSave = () => !!(native || bridge || downloads || !embedded);
   async function saveFile(name, text) {
+    const bin = typeof text !== "string";
     try {
       if (native) return await native.save(name, text) && toast("Tersimpan");
-      if (bridge) return bridge.save(name, text);
+      if (bridge) return bin ? bridge.saveBase64(name, b64(text)) : bridge.save(name, text);
       if (downloads) {
-        await downloads.save({ filename: name, data: text });
+        await downloads.save({ filename: name, data: bin ? new Blob([text], { type: "audio/wav" }) : text });
         return;
       }
       const a = document.createElement("a");
@@ -3326,20 +4664,37 @@ ${out.join("\n")}
       toast("File ini tidak bisa dibaca sebagai audio");
     }
   }
+  async function addKeyboard(file) {
+    if (!file) return;
+    if (file.size > 4e7) return toast("File terlalu besar, maksimal 40 MB");
+    toast("Membuat pad dari rekaman...");
+    try {
+      audio.unlock();
+      const { bytes, freq } = await audio.padFrom(file), id = `v:${Date.now().toString(36)}:${file.name.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-").slice(0, 30) || "keyboard"}`;
+      await audio.load(id, bytes);
+      const kept = await samples.put(id, bytes);
+      libTab = "snd";
+      cat = "Suara saya";
+      find = "";
+      whole = true;
+      drawPanel();
+      toast(!freq ? "Pad siap, tetapi nadanya tidak terbaca. Pastikan yang direkam nada C." : kept ? "Pad siap. Tekan Pasang untuk mengisi satu bank." : "Pad siap, tetapi hanya untuk sesi ini");
+    } catch (e) {
+      toast(e.message === "pendek" ? "Rekaman terlalu pendek. Tahan nadanya minimal 3 detik." : e.message === "hening" ? "Rekaman ini hening" : "File ini tidak bisa dibaca sebagai audio");
+    }
+  }
   async function importSet(file) {
     if (!file) return;
     try {
       const raw = JSON.parse(await file.text());
       if (raw.app !== "MixGrid") throw 0;
-      for (const [id, s] of Object.entries(raw.samples || {})) if (/^u:[\w:-]{1,58}$/.test(id)) {
+      for (const [id, s] of Object.entries(raw.samples || {})) if (/^[uv]:[\w:-]{1,58}$/.test(id)) {
         const buf = unb64(s);
         await samples.put(id, buf);
         await audio.load(id, buf).catch(() => {
         });
       }
-      undo.push(JSON.stringify(project));
-      replace(sanitize(raw.project));
-      toast("Set dimuat");
+      loadProject(sanitize(raw.project), "Set dimuat");
     } catch {
       toast("File ini bukan set MixGrid");
     }
@@ -3361,43 +4716,43 @@ ${out.join("\n")}
   }
   function drawLearn() {
     var _a2;
-    const L = learnState, bar = $("learnbar");
-    bar.hidden = !L;
+    const L2 = learnState, bar = $("learnbar");
+    bar.hidden = !L2;
     document.querySelectorAll(".aim").forEach((e) => e.classList.remove("aim"));
-    if (!L) return;
-    if (L.step < 0) bar.innerHTML = `<p>Berapa pad di ${esc2(L.name)}?</p>${[8, 16, 64].map((n) => `<button class="btn" data-size="${n}">${n}</button>`).join("")}<button class="btn" data-l="cancel">Batal</button>`;
-    else if (L.step < L.size) {
-      bar.innerHTML = `<p>Tekan pad yang posisinya sama dengan yang bergaris. ${L.step + 1} dari ${L.size}</p><button class="btn" data-l="skip">Lewati</button><button class="btn" data-l="cancel">Batal</button>`;
-      (_a2 = $("grid").querySelector(`[data-slot="${L.step}"]`)) == null ? void 0 : _a2.classList.add("aim");
+    if (!L2) return;
+    if (L2.step < 0) bar.innerHTML = `<p>Berapa pad di ${esc2(L2.name)}?</p>${[8, 16, 64].map((n) => `<button class="btn" data-size="${n}">${n}</button>`).join("")}<button class="btn" data-l="cancel">Batal</button>`;
+    else if (L2.step < L2.size) {
+      bar.innerHTML = `<p>Tekan pad yang posisinya sama dengan yang bergaris. ${L2.step + 1} dari ${L2.size}</p><button class="btn" data-l="skip">Lewati</button><button class="btn" data-l="cancel">Batal</button>`;
+      (_a2 = $("grid").querySelector(`[data-slot="${L2.step}"]`)) == null ? void 0 : _a2.classList.add("aim");
     } else {
-      const n = L.step - L.size;
+      const n = L2.step - L2.size;
       bar.innerHTML = `<p>Opsional: tekan tombol controller untuk bank ${LET[n]}.</p><button class="btn go" data-l="done">Selesai</button><button class="btn" data-l="cancel">Batal</button>`;
     }
   }
   engine.learning = (port, bytes) => {
-    const L = learnState;
-    if (!L || port.id !== L.portId) return false;
+    const L2 = learnState;
+    if (!L2 || port.id !== L2.portId) return false;
     const hi = bytes[0] & 240;
-    if (L.step < 0 || !(hi === 144 || hi === 176) || !bytes[2]) return true;
+    if (L2.step < 0 || !(hi === 144 || hi === 176) || !bytes[2]) return true;
     const key = `${bytes[0]}:${bytes[1]}`;
-    if (key in L.map) return true;
-    L.map[key] = L.step < L.size ? L.step : 64 + L.step - L.size;
+    if (key in L2.map) return true;
+    L2.map[key] = L2.step < L2.size ? L2.step : 64 + L2.step - L2.size;
     nextLearn();
     return true;
   };
   function nextLearn() {
-    const L = learnState;
-    L.step++;
-    if (L.step >= L.size + BANKS) endLearn(true);
+    const L2 = learnState;
+    L2.step++;
+    if (L2.step >= L2.size + BANKS) endLearn(true);
     else drawLearn();
   }
   function endLearn(ok) {
-    const L = learnState;
+    const L2 = learnState;
     learnState = null;
     drawLearn();
-    if (ok && Object.keys(L.map).length) {
+    if (ok && Object.keys(L2.map).length) {
       commit((p) => {
-        p.learn[L.name] = L.map;
+        p.learn[L2.name] = L2.map;
       });
       toast("Controller siap dipakai");
     }
@@ -3425,7 +4780,7 @@ ${out.join("\n")}
       vel = Math.round(Math.max(20, Math.min(127, 127 - (e.clientY - r.top) / r.height * 100)));
     }
     engine.hit(b, p, vel, `t:${e.pointerId}`, e.timeStamp);
-    if (mode === "edit" && (sel !== p || engine.bank !== b)) {
+    if (PICK.has(mode) && (sel !== p || engine.bank !== b)) {
       sel = p;
       if (b !== engine.bank) engine.setBank(b);
       else {
@@ -3449,7 +4804,7 @@ ${out.join("\n")}
     }
   });
   addEventListener("keydown", (e) => {
-    var _a2, _b2;
+    var _a2, _b2, _c, _d;
     if (((_b2 = (_a2 = e.target).closest) == null ? void 0 : _b2.call(_a2, "input,select")) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") {
       if (learnState) endLearn(false);
@@ -3457,7 +4812,14 @@ ${out.join("\n")}
       return;
     }
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") return engine.setBank((engine.bank + (e.key === "ArrowRight" ? 1 : BANKS - 1)) % BANKS);
-    const i = KEYS.indexOf(e.code.replace(/^(Key|Digit)/, ""));
+    if (e.code === "Space" && !isRemote) {
+      if (!((_d = (_c = e.target).closest) == null ? void 0 : _d.call(_c, "button"))) {
+        e.preventDefault();
+        if (!e.repeat) act.play();
+      }
+      return;
+    }
+    const i = KEYS2.indexOf(e.code.replace(/^(Key|Digit)/, ""));
     if (i >= 0 && e.code.length <= 6 && !e.repeat) engine.hit(engine.bank, i, project.fixedVel, "k:" + e.code, e.timeStamp);
   });
   addEventListener("keyup", (e) => engine.release("k:" + e.code));
@@ -3487,6 +4849,47 @@ ${out.join("\n")}
     const b = e.target.closest("button");
     if (b) engine.setBank(+b.dataset.bank);
   });
+  var act = {
+    play() {
+      audio.unlock();
+      clock.play();
+    },
+    rec() {
+      audio.unlock();
+      clock.rec = !clock.rec;
+      if (clock.rec && !clock.playing) {
+        undo.push(JSON.stringify(project));
+        clock.play(true);
+      }
+      drawBar();
+    },
+    tap(e) {
+      tapTempo(e.timeStamp);
+    },
+    metro() {
+      audio.unlock();
+      clock.setMetro(!clock.metro);
+    },
+    roll() {
+      rollsOpen = !rollsOpen;
+      drawBar();
+    }
+  };
+  $("bar").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("[data-t=tap]")) act.tap(e);
+  });
+  $("bar").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b && (b.dataset.t !== "tap" || !e.detail)) act[b.dataset.t](e);
+  });
+  $("rolls").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) {
+      clock.repeat = +b.dataset.v;
+      if (!clock.repeat) rollsOpen = false;
+      drawBar();
+    }
+  });
   $("learnbar").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -3510,7 +4913,88 @@ ${out.join("\n")}
     var _a2;
     const b = e.target.closest("button");
     if (!b) return;
-    const s = (_a2 = b.closest("[data-seg]")) == null ? void 0 : _a2.dataset.seg;
+    const s = (_a2 = b.closest("[data-seg]")) == null ? void 0 : _a2.dataset.seg, x = b.dataset;
+    if (s === "lib") {
+      stopPreview();
+      libTab = x.v;
+      delArm = -1;
+      $("panel").scrollTop = 0;
+      return drawPanel();
+    }
+    if (s === "whole") {
+      whole = x.v === "true";
+      return drawPanel();
+    }
+    if (s === "page") {
+      page = +x.v;
+      return drawPanel();
+    }
+    if (s === "bars") return commit((p) => {
+      const old = p.seq.bars * 16, now = +x.v * 16;
+      p.seq.bars = +x.v;
+      for (const r of Object.values(p.seq.tracks)) for (let i = old; i < now; i++) r[i] = r[i % old];
+    });
+    if (s === "launch") return commit((p) => {
+      p.launch = +x.v;
+    });
+    if (s === "follow") {
+      commit((p) => {
+        p.follow = x.v === "true";
+      });
+      if (!project.follow) {
+        clock.follow = null;
+        clock.setBpm(project.bpm);
+      }
+      return drawTempo();
+    }
+    if (x.go) return x.go === "lib" ? (libTab = "snd", setMode("lib")) : setMode(x.go);
+    if (x.cat) {
+      cat = x.cat;
+      return drawPanel();
+    }
+    if (x.hear) return hear(x.hear);
+    if (x.use) return useSound(x.use);
+    if (x.delsnd) {
+      audio.buffers.delete(x.delsnd);
+      await samples.del(x.delsnd);
+      commit((p) => {
+        for (const q of p.banks) for (const d of q.pads) if (d.sound === x.delsnd) d.sound = null;
+      }, { record: false });
+      return toast("Suara dihapus");
+    }
+    if (x.tpl) {
+      const t = TEMPLATES.find((v) => v.id === x.tpl);
+      return loadProject(template(t.id, project), `Template ${t.name} dimuat. Bisa diurungkan di Edit.`);
+    }
+    if (x.setload) {
+      const it = sets[+x.setload];
+      return it && loadProject(sanitize(it.project), `${it.name} dimuat`);
+    }
+    if (x.setdel) {
+      const i = +x.setdel;
+      if (delArm !== i) {
+        delArm = i;
+        return drawPanel();
+      }
+      delArm = -1;
+      sets.splice(i, 1);
+      saveSets();
+      return drawPanel();
+    }
+    if (x.track) {
+      const [tb, tp] = x.track.split(":").map(Number);
+      sel = tp;
+      if (tb !== engine.bank) engine.setBank(tb);
+      else {
+        drawGrid();
+        drawPanel();
+      }
+      return;
+    }
+    if (x.step) return commit((p) => {
+      const r = p.seq.tracks[`${engine.bank}:${sel}`] ||= Array(64).fill(0), l = level(r[+x.step]);
+      r[+x.step] = [100, 0, 127, 60][l];
+    });
     if (s === "mode") {
       settle();
       return commit(() => {
@@ -3535,6 +5019,27 @@ ${out.join("\n")}
     switch (b.dataset.do) {
       case "sample":
         return addSample(await pick("audio/*"), bi2, pi);
+      case "clear-row":
+        return commit((p) => {
+          delete p.seq.tracks[`${bi2}:${pi}`];
+        });
+      case "clear-seq":
+        return commit((p) => {
+          p.seq.tracks = {};
+        });
+      case "wav":
+        return toggleWav();
+      case "set-save": {
+        const n = $("setName").value.trim() || `Set ${sets.length + 1}`, i = sets.findIndex((v) => v.name === n), it = { name: n, project: JSON.parse(JSON.stringify(project)) };
+        const old = [...sets];
+        if (i >= 0) sets[i] = it;
+        else sets.push(it);
+        if (saveSets()) toast(i >= 0 ? "Set diperbarui" : "Set disimpan");
+        else sets = old;
+        return drawPanel();
+      }
+      case "kbd":
+        return addKeyboard(await pick("audio/*"));
       case "undo":
         if (undo.length) replace(sanitize(JSON.parse(undo.pop())));
         return;
@@ -3551,7 +5056,7 @@ ${out.join("\n")}
       case "resetbank":
         engine.panic();
         return commit((p) => {
-          p.banks[bi2] = defaultProject().banks[bi2];
+          p.banks[bi2] = template("house").banks[bi2];
         });
       case "export":
         return exportSet();
@@ -3559,7 +5064,7 @@ ${out.join("\n")}
         return importSet(await pick(".json,application/json"));
       case "resetall":
         undo.push(JSON.stringify(project));
-        replace(defaultProject());
+        replace(template("house"));
         return toast("Set dikembalikan. Buka Edit untuk mengurungkan.");
       case "mixxx-save":
         return saveFile("MixGrid.midi.xml", mixxxMapping(project));
@@ -3595,8 +5100,25 @@ ${out.join("\n")}
       audio.setLevel(+v);
       save();
     }
-    if (id === "eGain") {
-      cur().gain = +v;
+    const f = { eGain: "gain", ePan: "pan", eFilter: "filter", eEcho: "echo", eVerb: "verb", eAttack: "attack", eRelease: "release" }[id];
+    if (f) {
+      cur()[f] = +v;
+      save();
+    }
+    if (id === "eAttack") $("atText").textContent = sec(+v);
+    if (id === "eRelease") $("reText").textContent = sec(+v);
+    if (id === "find") {
+      find = v;
+      document.querySelector(".chips").hidden = !!v;
+      drawSounds();
+    }
+    if (id === "swing") {
+      project.seq.swing = +v;
+      save();
+    }
+    if (id === "offset") {
+      project.offset = +v;
+      $("offText").textContent = `${v} ms`;
       save();
     }
   });
@@ -3613,12 +5135,24 @@ ${out.join("\n")}
       },
       eSound: (d) => {
         d.sound = v || null;
+        if (v) {
+          if (SOUNDS[v] || LOOPS2[v] || endless(v)) {
+            const { mode: m, choke: c, attack = 0, release = 0 } = padFor(v);
+            Object.assign(d, { mode: m, choke: c, attack, release });
+          }
+          audio.need([v]);
+        }
       },
       eChoke: (d) => {
         d.choke = +v;
       },
       ePitch: (d) => {
         d.pitch = +v;
+        if (d.chord && isChordName(d.name)) d.name = chordName(d);
+      },
+      eChord: (d) => {
+        d.chord = v;
+        if (v && (!d.name || isChordName(d.name) || d.name === soundName(d.sound))) d.name = chordName(d);
       },
       eType: (d) => {
         d.type = v;
@@ -3643,6 +5177,17 @@ ${out.join("\n")}
     if (t.id === "eBank") commit((p) => {
       p.banks[engine.bank].name = v;
     });
+    if (t.id === "bpm") {
+      if (clock.following) toast("Tempo sedang mengikuti Mixdeck");
+      else setBpm(+v || project.bpm);
+      t.value = project.bpm;
+    }
+    if (t.id === "key") {
+      commit((p) => {
+        p.key = +v;
+      });
+      audio.key = +v;
+    }
     if (t.id === "fixedVel") commit((p) => {
       p.fixedVel = +v;
     });
@@ -3702,10 +5247,11 @@ ${out.join("\n")}
       drawChip();
       if (mode === "link") drawPanel();
     });
+    clock.setBpm(project.bpm);
     samples.all().then((m) => {
       for (const [id, buf] of m) audio.load(id, buf).catch(() => {
       });
-      if (mode === "edit") drawPanel();
+      if (mode === "edit" || mode === "lib") drawPanel();
     });
     (_b = (_a = window.claude) == null ? void 0 : _a.use) == null ? void 0 : _b.call(_a, "downloads").then((d) => {
       downloads = d;

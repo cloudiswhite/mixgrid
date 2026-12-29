@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private MidiManager midi;
     private MidiManager.DeviceCallback callback;
     private ValueCallback<Uri[]> chooser;
-    private String pending;
+    private byte[] pending;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         if (req == SAVE && pending != null) {
             if (uri != null) try {
                 OutputStream o = getContentResolver().openOutputStream(uri);
-                try { o.write(pending.getBytes("UTF-8")); } finally { o.close(); }
+                try { o.write(pending); } finally { o.close(); }
                 Toast.makeText(this, "Tersimpan", Toast.LENGTH_SHORT).show();
             } catch (IOException | RuntimeException e) { Toast.makeText(this, "Gagal menyimpan", Toast.LENGTH_SHORT).show(); }
             pending = null;
@@ -182,9 +182,11 @@ public class MainActivity extends Activity {
             MidiInputPort p = targets.get(id);
             if (p != null) try { p.send(m, 0, m.length); } catch (IOException ignored) { }
         }
-        @JavascriptInterface public void save(final String name, final String text) {
+        @JavascriptInterface public void save(String name, String text) { store(name, text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        @JavascriptInterface public void saveBase64(String name, String text) { store(name, android.util.Base64.decode(text, android.util.Base64.DEFAULT)); }
+        private void store(final String name, final byte[] data) {
             ui.post(new Runnable() { @Override public void run() {
-                pending = text;
+                pending = data;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
                 try { startActivityForResult(i, SAVE); } catch (RuntimeException e) { pending = null; }
             } });

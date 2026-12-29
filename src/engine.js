@@ -1,12 +1,12 @@
 // Mesin MixGrid. Urutan setiap hit: kirim MIDI dulu, lalu suara, lalu tampilan.
 import { decode, locate, profileFor, defaultRole } from './devices.js';
-import { padColor, BANKS, PADS } from './model.js';
+import { endless, padColor, BANKS, PADS } from './model.js';
 
 const TRIGGER_MS = 40;
 
 export class Engine {
-  constructor({ midi, audio, project, deck, now = () => performance.now() }) {
-    Object.assign(this, { midi, audio, project, deck, now });
+  constructor({ midi, audio, project, deck, clock, now = () => performance.now() }) {
+    Object.assign(this, { midi, audio, project, deck, clock, now });
     this.bank = 0;
     this.held = new Map();      // sumber -> pad yang ditekan; aman walau bank diganti saat ditahan
     this.down = new Map();      // "bank:pad" -> { n, bytes } selama pad menyala
@@ -23,7 +23,7 @@ export class Engine {
   }
 
   emit(name, ...a) { this.on[name]?.(...a); }
-  setProject(p) { this.panic(); this.project = p; this.reindex(); this.portsChanged(); }
+  setProject(p) { this.panic(); this.project = p; if (this.clock) this.clock.project = p; this.reindex(); this.portsChanged(); }
 
   reindex() {
     this.fbIndex = new Map(); this.mdIndex = new Map();
@@ -100,7 +100,19 @@ export class Engine {
     this.out(this.message(b, p, true, vel));
     if (t !== undefined) { const ms = this.now() - t; if (ms >= 0 && ms < 1000) { this.lat.push(ms); if (this.lat.length > 200) this.lat.shift(); } }
     this.down.set(k, { n: 1, off: this.message(b, p, false, 0), md: d.md });
-    if (d.sound && this.project.sound) this.audio?.play(k, d, vel);
+    if (d.sound && this.project.sound) { if (d.sound.startsWith('p:')) this.clock?.launch(k, d, vel); else this.audio?.play(k, d, vel); }
+  }
+  // Dipanggil sequencer dan note repeat. Suara dijadwalkan tepat, pesan MIDI dan lampu menyusul di waktunya.
+  pulse(k, vel, t, len, ok) {
+    const [b, p] = k.split(':').map(Number), d = this.project.banks[b].pads[p], loop = d.sound?.startsWith('p:');
+    if (d.sound && !loop && this.project.sound) { this.audio.play('s:' + k, { ...d, mode: 'hold' }, vel, t); if (d.mode === 'hold' || endless(d.sound)) this.audio.stop('s:' + k, t + len); }
+    const on = this.message(b, p, true, vel), off = this.message(b, p, false, 0), wait = Math.max(0, (t - this.audio.now()) * 1000);
+    setTimeout(() => {
+      if (ok ? !ok() : this.down.has(k)) return;
+      if (d.md) this.deck?.act(d.md, true);
+      this.out(on); this.emit('paint', k, true);
+      setTimeout(() => { if (d.md) this.deck?.act(d.md, false); this.out(off); this.emit('paint', k, !ok && this.lit(k)); }, Math.min(60, len * 700));
+    }, wait);
   }
   stop(k, fade) {
     const s = this.down.get(k);
@@ -108,7 +120,7 @@ export class Engine {
     this.down.delete(k);
     if (s.md) this.deck?.act(s.md, false);
     this.out(s.off);
-    if (fade) this.audio?.stop(k);
+    if (fade) { this.audio?.stop(k); this.clock?.unlaunch(k); }
   }
 
   hit(b, p, vel, src, t) {
@@ -117,7 +129,12 @@ export class Engine {
     const k = `${b}:${p}`, d = this.project.banks[b].pads[p];
     this.held.set(src, k);
     if (d.mode === 'toggle') {
-      if (this.toggled.delete(k)) this.stop(k, true); else { this.toggled.add(k); this.start(k, b, p, vel, t); }
+      if (this.toggled.delete(k)) this.stop(k, true);
+      else {
+        // Grup choke: menyalakan satu loop mematikan loop lain di grup yang sama.
+        if (d.choke) for (const o of [...this.toggled]) { const [ob, op] = o.split(':'); if (this.project.banks[ob].pads[op].choke === d.choke) { this.toggled.delete(o); this.stop(o, true); this.paint(o); } }
+        this.toggled.add(k); this.start(k, b, p, vel, t);
+      }
     } else if (d.mode === 'trigger') {
       clearTimeout(this.timers.get(k)); this.stop(k, false);
       this.start(k, b, p, vel, t);
@@ -126,12 +143,16 @@ export class Engine {
       const s = this.down.get(k);
       if (s) s.n++; else this.start(k, b, p, vel, t);
     }
+    if (d.sound && !d.sound.startsWith('p:') && d.mode !== 'toggle') {
+      this.clock?.record(k, vel);
+      if (this.clock?.repeat) this.clock.roll(src, (at, len) => { this.audio.stop(k, at); this.pulse(k, vel, at, len, () => this.clock.rolls.has(src)); });
+    }
     this.paint(k);
   }
   release(src) {
     const k = this.held.get(src);
     if (k === undefined) return;
-    this.held.delete(src);
+    this.held.delete(src); if (this.clock?.unroll(src)) this.audio.cancel('s:' + k);
     if (!this.toggled.has(k) && !this.timers.has(k)) {
       const s = this.down.get(k);
       if (s && --s.n <= 0) this.stop(k, true);
@@ -175,7 +196,7 @@ export class Engine {
     this.timers.clear(); this.held.clear(); this.toggled.clear();
     for (const k of [...this.down.keys()]) this.stop(k, true);
     for (let c = 0; c < 16; c++) this.out([0xb0 | c, 123, 0]);
-    this.fb.clear(); this.audio?.stopAll();
+    this.fb.clear(); this.clock?.stopAll(); this.audio?.stopAll();
     this.emit('repaint'); this.refreshLeds();
   }
 

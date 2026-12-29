@@ -1,6 +1,9 @@
-import { THEMES, SWATCHES, BANKS, defaultProject, sanitize, padColor, extraActions } from './model.js';
+import { endless, CHORD_NAMES, chordName, isChordName, THEMES, SWATCHES, BANKS, defaultProject, sanitize, padColor, extraActions } from './model.js';
 import { Engine } from './engine.js';
-import { Audio, SOUNDS, samples } from './audio.js';
+import { Audio, samples } from './audio.js';
+import { SOUNDS, LOOPS, CATS, BRANDS, isPro, soundName } from './sounds.js';
+import { TEMPLATES, template, padFor, chordBank } from './templates.js';
+import { Clock } from './clock.js';
 import { Midi, webMidi, desktopMidi, androidMidi } from './midi.js';
 import { RemoteEngine, hostRemote } from './remote.js';
 import { locate, profileFor, GENERIC } from './devices.js';
@@ -18,12 +21,14 @@ const native = window.mixgridNative, bridge = window.MixGridAndroid;
 const isRemote = location.protocol === 'http:' && new URLSearchParams(location.search).has('k');
 const embedded = window.top !== window.self;
 
-let project = load(), mode = 'main', sel = 0, undo = [], clip = null, padEls = new Map(), midiStatus = '', linkOk = false, linkCode = 0;
+const PICK = new Set(['edit', 'lib', 'seq']);
+let project = load(), mode = 'main', sel = 12, undo = [], clip = null, padEls = new Map(), midiStatus = '', linkOk = false, linkCode = 0;
 let host = null, remoteUrls = null, guide = 'mixdeck', downloads = null, mon = [], learnState = null;
 
 function load() {
   if (isRemote) return defaultProject();
-  try { return sanitize(JSON.parse(localStorage.getItem('mixgrid') || 'null')); } catch { return defaultProject(); }
+  try { const s = localStorage.getItem('mixgrid'); if (s) return sanitize(JSON.parse(s)); } catch {}
+  return template('house');
 }
 let saveT;
 function save() { if (isRemote) return; clearTimeout(saveT); saveT = setTimeout(saveNow, 250); }
@@ -33,17 +38,24 @@ function toast(t) { $('toast').textContent = t; $('toast').className = 'show'; c
 
 const audio = new Audio(), midi = new Midi();
 audio.setLevel(project.master);
-if (!isRemote) audio.warm();
+audio.key = project.key;
+if (!isRemote) audio.start(__WORKER__, project.banks.flatMap((b) => b.pads.map((p) => p.sound).filter(Boolean)));
+const clock = isRemote ? null : new Clock({ audio, project, on: {
+  pulse: (...a) => engine.pulse(...a), run: (on) => audio.beat(on), state: () => drawBar(), tempo: () => drawTempo(), rec: () => { save(); if (mode === 'seq') queueSeq(); },
+  step(s, t) { setTimeout(() => showStep(s), s < 0 ? 0 : Math.max(0, (t - audio.now()) * 1000)); },
+} });
+audio.ontick = () => clock?.tick();
 const deck = isRemote ? null : new Mixdeck({
   onstate() { engine.deckState(deck.lit); const s = JSON.stringify([deck.decks, deck.smp]); if (s !== deckSig) { deckSig = s; if (mode === 'link') drawDeck(); if (engine.bank === 5 || project.view === 8) drawGrid(); } },
   onlink() { drawChip(); if (mode === 'link') drawDeck(); },
+  onclock(bpm, beat, delay) { if (project.follow) { const was = clock.following; clock.sync(bpm, beat, delay + project.offset / 1000); if (!was) drawTempo(); } },
 });
 let deckSig = '';
-const engine = isRemote ? new RemoteEngine(`ws://${location.host}/ws${location.search}`, {}) : new Engine({ midi, audio, project, deck });
+const engine = isRemote ? new RemoteEngine(`ws://${location.host}/ws${location.search}`, {}) : new Engine({ midi, audio, project, deck, clock });
 Object.assign(engine.on, {
   paint(k, on) { padEls.get(k)?.classList.toggle('lit', on); host?.paint(k, on); },
   repaint() { for (const [k, el] of padEls) el.classList.toggle('lit', engine.lit(k)); host?.repaint(); },
-  bank() { drawBanks(); drawGrid(); if (mode === 'edit') drawPanel(); },
+  bank() { drawBanks(); drawGrid(); if (PICK.has(mode)) drawPanel(); },
   ports() { drawChip(); if (mode === 'link') drawPanel(); },
   project(p) { project = sanitize(p); drawAll(); },
   link(on, code) { linkOk = on; linkCode = code; drawChip(); },
@@ -53,6 +65,7 @@ Object.assign(engine.on, {
     if (mode === 'link' && !monT) monT = requestAnimationFrame(() => { monT = 0; if ($('mon')) $('mon').textContent = mon.join('\n'); });
   },
 });
+window.__mg = { clock, audio, engine }; // untuk uji otomatis
 let monT = 0;
 function describe(b) {
   const ch = String((b[0] & 15) + 1).padStart(2), t = { 8: 'Note off', 9: b[2] ? 'Note on ' : 'Note off', 10: 'Tekanan ', 11: 'CC      ', 12: 'Program ' }[b[0] >> 4] || 'Lainnya ';
@@ -65,21 +78,23 @@ function commit(fn, { panel = true, record = true } = {}) {
   engine.reindex(); engine.refreshLeds(); save(); host?.project();
   drawBanks(); drawGrid(); if (panel) drawPanel();
 }
-function replace(p) { project = p; engine.setProject(p); audio.setLevel(p.master); save(); host?.project(); drawAll(); }
+function replace(p) { project = p; engine.setProject(p); audio.setLevel(p.master); audio.key = p.key; audio.need(p.banks.flatMap((b) => b.pads.map((x) => x.sound).filter(Boolean))); if (!clock.following) clock.setBpm(p.bpm); save(); host?.project(); drawAll(); }
 
 // ---------- Tampilan ----------
 const ICON = {
   main: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  lib: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  seq: '<path d="M4 6h4v4H4zM10 6h4v4h-4zM16 14h4v4h-4zM4 14h4v4H4z"/><path d="M18 6v4M12 14v4"/>',
   link: '<path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/>',
   look: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 };
-const MODES = isRemote ? [] : [['main', 'Main'], ['edit', 'Edit'], ['link', 'Koneksi'], ['look', 'Setelan']];
+const MODES = isRemote ? [] : [['main', 'Main'], ['edit', 'Edit'], ['lib', 'Suara'], ['seq', 'Pola'], ['link', 'Koneksi'], ['look', 'Setelan']];
 function drawNav() {
   $('nav').innerHTML = MODES.map(([m, n]) => `<button data-mode="${m}" aria-current="${m === mode}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m]}</svg>${n}</button>`).join('');
   $('nav').hidden = !MODES.length;
 }
-function setMode(m) { mode = m; $('app').dataset.mode = m; drawNav(); drawGrid(); drawPanel(); $('panel').scrollTop = 0; }
+function setMode(m) { if (mode === 'lib' && m !== 'lib') stopPreview(); mode = m; $('app').dataset.mode = m; drawNav(); drawGrid(); drawPanel(); $('panel').scrollTop = 0; }
 
 function drawBanks() {
   const wide = project.view === 8;
@@ -92,14 +107,16 @@ function drawGrid() {
   padEls.clear();
   g.innerHTML = Array.from({ length: size }, (_, s) => {
     const [b, p] = locate(s, size, engine.bank), d = project.banks[b].pads[p], k = `${b}:${p}`;
-    const cls = ['pad', d.type === 'none' && !d.sound && 'empty', engine.lit(k) && 'lit', mode === 'edit' && b === engine.bank && p === sel && 'sel'].filter(Boolean).join(' ');
-    const sub = d.type === 'note' ? noteName(d.num) : d.type === 'cc' ? `CC ${d.num}` : d.type === 'pc' ? `Prog ${d.num}` : 'Suara';
-    return `<div class="${cls}" data-k="${k}" data-slot="${s}" style="--p:rgb(${padColor(project, d, p)})"><b>${esc(deckName(d))}</b><small>${sub}</small></div>`;
+    const cls = ['pad', endless(d.sound) && 'clip', d.chord && isChordName(d.name) && 'key', d.type === 'none' && !d.sound && 'empty', engine.lit(k) && 'lit', PICK.has(mode) && b === engine.bank && p === sel && 'sel'].filter(Boolean).join(' ');
+    const sub = d.type === 'note' ? noteName(d.num) : d.type === 'cc' ? `CC ${d.num}` : d.type === 'pc' ? `Prog ${d.num}` : 'Suara', loop = endless(d.sound);
+    return `<div class="${cls}" data-k="${k}" data-slot="${s}" style="--p:rgb(${padColor(project, d, p)})"><b>${esc(deckName(d))}</b><small>${loop ? LOOPS[d.sound] ? 'Loop' : 'Pad panjang' : sub}</small></div>`;
   }).join('');
   for (const el of g.children) padEls.set(el.dataset.k, el);
 }
 // Nama sampel di Mixdeck dipakai selama tersambung, kecuali pad sudah diberi nama sendiri.
 function deckName(d) {
+  // Nama akor mengikuti nada dasar set.
+  if (d.chord && isChordName(d.name)) return chordName(d, SOUNDS[d.sound]?.cat === 'Ibadah' ? 0 : project.key);
   const m = deck?.linked && /^smp([1-8])/.exec(d.md || '');
   return m && /^Sampler \d+$/.test(d.name) ? deck.smp[m[1] - 1] || d.name : d.name;
 }
@@ -133,7 +150,7 @@ function drawTheme() {
   const t = THEMES[project.theme], s = document.documentElement.style;
   for (const k of ['bg', 'panel', 'a', 'b', 'c']) s.setProperty('--' + k, t[k]);
 }
-function drawAll() { drawTheme(); drawNav(); drawBanks(); drawGrid(); drawChip(); drawPanel(); }
+function drawAll() { drawTheme(); drawBar(); drawNav(); drawBanks(); drawGrid(); drawChip(); drawPanel(); }
 
 const seg = (id, val, opts) => `<div class="seg" data-seg="${id}">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(v) === String(val)}">${n}</button>`).join('')}</div>`;
 const opt = (v, n, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(n)}</option>`;
@@ -141,8 +158,9 @@ const opt = (v, n, cur) => `<option value="${esc(v)}"${String(v) === String(cur)
 function drawPanel() {
   const el = $('panel'), y = el.scrollTop;
   if (mode === 'main') { el.innerHTML = ''; return; }
-  el.innerHTML = mode === 'edit' ? editPanel() : mode === 'link' ? linkPanel() : lookPanel();
+  el.innerHTML = mode === 'edit' ? editPanel() : mode === 'lib' ? libPanel() : mode === 'seq' ? seqPanel() : mode === 'link' ? linkPanel() : lookPanel();
   el.scrollTop = y;
+  const chip = el.querySelector('.chips [aria-pressed=true]'); if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - chip.parentElement.offsetLeft - 60;
 }
 
 const actKey = (d) => (d.md || d.mx ? `${d.md || ''}~${d.mx?.join('|') || ''}` : '');
@@ -150,6 +168,7 @@ const ACTIONS = new Map();
 for (const b of defaultProject().banks) for (const p of b.pads) if (p.mx || p.md) ACTIONS.set(actKey(p), { name: `${b.name}: ${p.name}`, md: p.md, mx: p.mx, fb: p.fb });
 for (const a of extraActions()) ACTIONS.set(actKey(a), a);
 
+const sec = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} detik`;
 function editPanel() {
   const bank = project.banks[engine.bank], d = bank.pads[sel];
   const users = [...samples.mem.keys()], sw = SWATCHES.map((c) => {
@@ -157,16 +176,23 @@ function editPanel() {
     return `<button data-color="${c ?? ''}" aria-pressed="${c === d.color}" aria-label="${c ?? 'Ikuti tema'}" style="background:${col}"></button>`;
   }).join('');
   return `<h2>Pad ${sel + 1}, bank ${LET[engine.bank]}</h2>
-  <div class="row"><label class="f">Nama pad<input id="eName" maxlength="24" value="${esc(d.name)}"></label>
+  <div class="row"><label class="f">Nama pad<input id="eName" maxlength="24" value="${esc(d.chord ? deckName(d) : d.name)}"></label>
   <label class="f">Nama bank<input id="eBank" maxlength="24" value="${esc(bank.name)}"></label></div>
   <div class="sw">${sw}</div>
-  ${seg('mode', d.mode, [['hold', 'Tahan'], ['toggle', 'Nyala/mati'], ['trigger', 'Sekali tekan']])}
+  ${seg('mode', d.mode, [['hold', 'Tahan'], ['toggle', 'Nyala/mati'], ...(endless(d.sound) ? [] : [['trigger', 'Sekali tekan']])])}
   <h2>Suara</h2>
-  <div class="row"><label class="f">Suara pad<select id="eSound">${opt('', 'Tanpa suara', d.sound ?? '')}${Object.entries(SOUNDS).map(([id, [n]]) => opt(id, n, d.sound)).join('')}${users.map((id) => opt(id, id.replace(/^u:\w+:/, ''), d.sound)).join('')}</select></label>
+  <div class="row"><label class="f">Suara pad<select id="eSound">${opt('', 'Tanpa suara', d.sound ?? '')}${CATS.map((c) => `<optgroup label="${c}">${Object.entries({ ...SOUNDS, ...LOOPS }).filter(([, s]) => s.cat === c).map(([id, s]) => opt(id, s.name, d.sound)).join('')}</optgroup>`).join('')}${users.length ? `<optgroup label="Suara saya">${users.map((id) => opt(id, soundName(id), d.sound)).join('')}</optgroup>` : ''}</select></label>
   <label class="f">Grup choke<select id="eChoke">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => opt(n, n || 'Tidak ada', d.choke)).join('')}</select></label>
+  <label class="f">Akor<select id="eChord">${['', '5', 'maj', 'min', 'add9', 'maj7', 'm7', '7', 'sus2', 'sus4'].map((v) => [v, CHORD_NAMES[v]]).map(([v, n]) => opt(v, n, d.chord)).join('')}</select></label>
   <label class="f">Volume pad<input type="range" id="eGain" min="0" max="1.5" step="0.01" value="${d.gain}"></label>
-  <label class="f">Nada ${d.pitch > 0 ? '+' : ''}${d.pitch}<input type="range" id="ePitch" min="-24" max="24" value="${d.pitch}"></label></div>
-  <div class="btns"><button class="btn" data-do="sample">Muat file suara</button></div>
+  <label class="f">Nada ${d.pitch > 0 ? '+' : ''}${d.pitch}<input type="range" id="ePitch" min="-24" max="24" value="${d.pitch}"></label>
+  <label class="f">Kiri dan kanan<input type="range" id="ePan" min="-1" max="1" step="0.05" value="${d.pan}"></label>
+  <label class="f">Filter (kiri: redup, kanan: tipis)<input type="range" id="eFilter" min="-1" max="1" step="0.02" value="${d.filter}"></label>
+  <label class="f">Echo<input type="range" id="eEcho" min="0" max="1" step="0.02" value="${d.echo}"></label>
+  <label class="f">Reverb<input type="range" id="eVerb" min="0" max="1" step="0.02" value="${d.verb}"></label>
+  <label class="f">Masuk perlahan <span id="atText">${sec(d.attack)}</span><input type="range" id="eAttack" min="0" max="8" step="0.1" value="${d.attack}"></label>
+  <label class="f">Keluar perlahan <span id="reText">${sec(d.release)}</span><input type="range" id="eRelease" min="0" max="8" step="0.1" value="${d.release}"></label></div>
+  <div class="btns"><button class="btn" data-go="lib">Buka pustaka</button><button class="btn" data-do="sample">Muat file suara</button></div>
   <h2>Pesan MIDI</h2>
   <div class="row"><label class="f">Jenis<select id="eType">${[['note', 'Note'], ['cc', 'Control Change'], ['pc', 'Program Change'], ['none', 'Tidak ada']].map(([v, n]) => opt(v, n, d.type)).join('')}</select></label>
   <label class="f">${d.type === 'note' ? `Nomor (${noteName(d.num)})` : 'Nomor'}<input id="eNum" type="number" inputmode="numeric" min="0" max="127" value="${d.num}"></label>
@@ -261,16 +287,139 @@ function lookPanel() {
   <label class="f">Kekuatan tetap ${project.fixedVel}<input type="range" id="fixedVel" min="1" max="127" value="${project.fixedVel}"></label>
   <h2>Set</h2><p>Set menyimpan semua bank, pad, dan sampel kamu dalam satu file.</p>
   <div class="btns">${canSave() ? '<button class="btn" data-do="export">Ekspor set</button>' : ''}<button class="btn" data-do="import">Impor set</button><button class="btn" data-do="resetall">Mulai dari awal</button></div>
-  <h2>Keyboard</h2><p>Pad 1 sampai 16 ada di tombol 1 2 3 4, Q W E R, A S D F, dan Z X C V. Bank diganti dengan panah kiri dan kanan. Esc menghentikan semuanya.</p>`;
+  <h2>Keyboard</h2><p>Pad 1 sampai 16 ada di tombol 1 2 3 4, Q W E R, A S D F, dan Z X C V. Spasi memutar pola. Bank diganti dengan panah kiri dan kanan. Esc menghentikan semuanya.</p>`;
+}
+
+// ---------- Pustaka suara dan template ----------
+
+let whole = null, libTab = 'tpl', cat = 'Kick', find = '', previewing = null, sets = [], delArm = -1;
+try { const s = JSON.parse(localStorage.getItem('mixgrid-sets') || '[]'); if (Array.isArray(s)) sets = s.filter((x) => x?.project && typeof x.name === 'string'); } catch {}
+const saveSets = () => { try { localStorage.setItem('mixgrid-sets', JSON.stringify(sets)); return true; } catch { toast('Penyimpanan penuh. Ekspor set sebagai file di Setelan.'); return false; } };
+const sounds = () => {
+  const q = find.trim().toLowerCase(), all = [...Object.entries({ ...SOUNDS, ...LOOPS }).map(([id, s]) => [id, s.name, s.cat]), ...[...samples.mem.keys()].map((id) => [id, soundName(id), 'Suara saya'])];
+  return all.filter(([, n, c]) => (q ? `${n} ${c}`.toLowerCase().includes(q) : c === cat));
+};
+function soundRows() {
+  const rows = sounds(), d = project.banks[engine.bank].pads[sel];
+  return rows.map(([id, n, c]) => `<div class="snd${d.sound === id ? ' used' : ''}"><button class="hear" data-hear="${esc(id)}" aria-pressed="${previewing === id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${previewing === id ? 'M7 6h3v12H7zM14 6h3v12h-3z' : 'M8 5l11 7-11 7z'}"/></svg><span>${esc(n)}<small>${find ? c : LOOPS[id] ? `${LOOPS[id].steps / 16} bar` : ''}</small></span></button>${c === 'Suara saya' ? `<button class="btn" data-delsnd="${esc(id)}">Hapus</button>` : ''}<button class="btn" data-use="${esc(id)}"${d.sound === id ? ' disabled' : ''}>${d.sound === id ? 'Terpasang' : 'Pasang'}</button></div>`).join('')
+    || `<p>${find ? 'Tidak ada suara dengan nama itu.' : 'Belum ada suara. Muat WAV, MP3, atau file audio lain dari perangkat ini.'}</p>`;
+}
+function libPanel() {
+  const head = seg('lib', libTab, [['tpl', 'Template'], ['snd', 'Pustaka'], ['sets', 'Set saya']]);
+  if (libTab === 'tpl') return head + `<p>Bank A sampai D berisi suara MixGrid, bank E sampai H mengendalikan Mixdeck. Tema dan controller tidak berubah.</p><div class="tpl">${TEMPLATES.map((t) => `<button data-tpl="${t.id}"><b>${esc(t.name)}</b><span>${esc(t.about)}</span>${t.bpm ? `<i>${t.bpm} BPM</i>` : ''}</button>`).join('')}</div>`;
+  if (libTab === 'sets') return head + `<div class="row" style="align-items:end"><label class="f">Nama set<input id="setName" maxlength="40" value="Set ${sets.length + 1}"></label><button class="btn go" data-do="set-save">Simpan set ini</button></div>
+    ${sets.map((s, i) => `<div class="snd"><button class="hear" data-setload="${i}"><span>${esc(s.name)}<small>${Math.round(s.project.bpm || 120)} BPM</small></span></button><button class="btn" data-setdel="${i}">${delArm === i ? 'Yakin hapus?' : 'Hapus'}</button><button class="btn" data-setload="${i}">Muat</button></div>`).join('') || '<p>Set yang disimpan di sini bisa dimuat kapan saja di perangkat ini.</p>'}`;
+  return head + `<label class="f" style="margin-bottom:12px">Cari suara<input id="find" type="search" autocomplete="off" value="${esc(find)}"></label>
+    <div class="chips"${find ? ' hidden' : ''}>${[...CATS, 'Suara saya'].map((c) => `<button data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+    <div id="scope">${scopeRow()}</div><div id="snds">${soundRows()}</div><div id="note">${brandNote()}</div><div class="btns" style="margin-top:14px"><button class="btn" data-do="sample">Muat file suara</button><button class="btn" data-do="kbd">Buat pad dari rekaman keyboard</button></div><p>Punya Roland, Yamaha, Nord, atau Korg? Rekam satu nada C yang ditahan 8 detik atau lebih, lalu muat di sini. MixGrid menyambungnya menjadi pad tanpa putus dan memainkannya sebagai akor.</p>`;
+}
+// Bawaan: bank yang sudah berisi akor diganti seluruhnya, bank lain hanya pad yang dipilih.
+function isWhole() { return whole ?? project.banks[engine.bank].pads.some((d) => d.chord); }
+function scopeRow() {
+  return (sounds().some(([id]) => isPro(id)) ? `<div class="f">Tombol Pasang mengisi${seg('whole', isWhole(), [[true, `Seluruh bank ${LET[engine.bank]}`], [false, `Pad ${sel + 1} saja`]])}</div>` : `<p>Memasang ke <strong>pad ${sel + 1}, bank ${LET[engine.bank]}</strong>. Tekan pad lain untuk pindah.</p>`);
+}
+function brandNote() {
+  return (!find && BRANDS.includes(cat) ? '<p style="margin-top:14px">Dibuat ulang dengan sintesis yang meniru karakternya. Bukan suara pabrik, dan MixGrid tidak berafiliasi dengan merek ini.</p>' : '');
+}
+const drawSounds = () => { if ($('snds')) { $('snds').innerHTML = soundRows(); $('scope').innerHTML = scopeRow(); $('note').innerHTML = brandNote(); } };
+function stopPreview() { if (previewing) { clock.unlaunch('preview', true); audio.stop('preview'); previewing = null; } }
+function hear(id) {
+  const was = previewing; stopPreview();
+  if (was === id && endless(id)) return drawSounds();
+  const d = { sound: id, gain: 1, pitch: 0, choke: 0, mode: 'hold', ...(endless(id) && !LOOPS[id] ? { attack: 0.6, release: 1, verb: 0.35, chord: isPro(id) ? 'maj' : '' } : {}) };
+  audio.unlock();
+  if (LOOPS[id]) { previewing = id; clock.launch('preview', d, 110); } else { audio.play('preview', d, 110); previewing = endless(id) ? id : null; }
+  drawSounds();
+}
+function useSound(id) {
+  stopPreview();
+  if (isWhole() && isPro(id)) {
+    engine.panic();
+    commit((p) => { const b = p.banks[engine.bank], chords = b.pads.filter((d) => d.chord); if (chords.length) for (const d of chords) d.sound = id; else { b.pads = chordBank(id, 'b'); b.name = soundName(id).slice(0, 24); } });
+    audio.need([id]); return toast(`${soundName(id)} dipasang ke bank ${LET[engine.bank]}`);
+  }
+  settle();
+  const { name, ...rest } = { attack: 0, release: 0, verb: 0, gain: 1, ...padFor(id) };
+  commit(() => { const d = cur(), old = soundName(d.sound); Object.assign(d, SOUNDS[id] || LOOPS[id] || endless(id) ? rest : { sound: id }); if (!d.name || d.name === old || /^Pad \d+$/.test(d.name) || !d.md) d.name = (name || soundName(id)).slice(0, 24); });
+  audio.need([id]);
+}
+function loadProject(p, text) { stopPreview(); undo.push(JSON.stringify(project)); replace(p); toast(text); }
+
+// ---------- Transport dan pola ----------
+const ROLL = [[0, 'Mati'], [4, '1/4'], [2, '1/8'], [4 / 3, '1/8T'], [1, '1/16'], [0.5, '1/32']];
+let rollsOpen = false, taps = [], recorder = null, recT = 0, page = 0;
+const bpmText = () => String(Math.round(clock.bpm * 10) / 10).replace('.', ',');
+function drawBar() {
+  if (isRemote) { $('bar').hidden = true; return; }
+  if (!clock || $('bar') === null) return;
+  const b = (id, on, label, body, cls = '') => `<button data-t="${id}" class="${cls}" aria-pressed="${!!on}" aria-label="${label}" title="${label}">${body}</button>`, ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  $('bar').innerHTML = b('play', clock.playing, clock.playing ? 'Hentikan pola' : 'Putar pola', ic(clock.playing ? '<path class="fill" d="M6 6h12v12H6z"/>' : '<path class="fill" d="M7 5l12 7-12 7z"/>'), 'go')
+    + b('rec', clock.rec, 'Rekam pukulan ke pola', ic('<circle class="fill" cx="12" cy="12" r="6"/>'), 'rec')
+    + `<button data-t="tap" id="tempo" aria-label="Ketuk untuk mengatur tempo"></button>`
+    + b('metro', clock.metro, 'Metronom', ic('<path d="M8 4h8l3 16H5zM12 15l5-9"/>'))
+    + b('roll', clock.repeat || rollsOpen, 'Ulang otomatis selama pad ditahan', clock.repeat ? ROLL.find(([g]) => g === clock.repeat)[1] : 'Ulang');
+  $('rolls').hidden = !rollsOpen; $('rolls').innerHTML = rollsOpen ? seg('roll', clock.repeat, ROLL).replace(/^<div class="seg"/, '<div class="seg" aria-label="Kecepatan ulang"') : '';
+  drawTempo();
+}
+function drawTempo() { const e = $('tempo'); if (e && clock) e.innerHTML = `<b>${bpmText()}</b><small>${clock.following ? 'ikut Mixdeck' : 'ketuk tempo'}</small>`; }
+function tapTempo(t) {
+  if (clock.following) return toast('Tempo sedang mengikuti Mixdeck. Matikan di menu Pola.');
+  if (taps.length && t - taps.at(-1) > 2000) taps = [];
+  taps.push(t); if (taps.length > 8) taps.shift();
+  if (taps.length >= 3) setBpm(Math.round(60000 * (taps.length - 1) / (taps.at(-1) - taps[0])));
+}
+function setBpm(v) { clock.setBpm(v); if (!clock.following) project.bpm = Math.round(clock.bpm * 10) / 10; save(); if (mode === 'seq' && document.activeElement?.id !== 'bpm' && $('bpm')) $('bpm').value = project.bpm; }
+let lastStep = -1;
+function showStep(s) {
+  if (s === lastStep) return; lastStep = s;
+  if (mode !== 'seq') return;
+  for (const e of document.querySelectorAll('.now')) e.classList.remove('now');
+  if (s >= 0) for (const e of document.querySelectorAll(`[data-step="${s}"]`)) e.classList.add('now');
+}
+let seqQ = 0;
+const queueSeq = () => { if (!seqQ) seqQ = requestAnimationFrame(() => { seqQ = 0; if (mode === 'seq') drawPanel(); }); };
+const KEYNAME = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+const keyName = (k) => `${KEYNAME[(k + 15) % 12]} mayor, ${KEYNAME[(k + 12) % 12]} minor`;
+const level = (v) => (!v ? 0 : v > 115 ? 3 : v > 75 ? 2 : 1);
+function seqPanel() {
+  const { seq } = project, k = `${engine.bank}:${sel}`, d = project.banks[engine.bank].pads[sel], row = seq.tracks[k] || [], loop = LOOPS[d.sound];
+  page = Math.min(page, seq.bars - 1);
+  const tracks = Object.entries(seq.tracks).filter(([, r]) => r.slice(0, seq.bars * 16).some(Boolean));
+  return `<h2>${esc(deckName(d) || `Pad ${sel + 1}`)}</h2>
+  ${loop || endless(d.sound) ? '<p>Pad ini berisi suara yang terus berbunyi, jadi tidak perlu pola. Pilih pad lain untuk menyusun langkah.</p>' : `<div class="steps">${Array.from({ length: 16 }, (_, i) => { const n = page * 16 + i; return `<button data-step="${n}" class="l${level(row[n])}" aria-label="Langkah ${n + 1}, ${['mati', 'pelan', 'normal', 'keras'][level(row[n])]}"></button>`; }).join('')}</div>
+  <p>Tekan langkah untuk normal, keras, pelan, lalu mati. Atau tekan tombol rekam dan mainkan pad.</p>`}
+  <div class="row two"><div class="f">Panjang pola${seg('bars', seq.bars, [[1, '1 bar'], [2, '2 bar'], [4, '4 bar']])}</div>${seq.bars > 1 ? `<div class="f">Bar yang diedit${seg('page', page, Array.from({ length: seq.bars }, (_, i) => [i, i + 1]))}</div>` : ''}</div>
+  ${tracks.length ? `<div class="tracks">${tracks.map(([t, r]) => { const [b, p] = t.split(':').map(Number), x = project.banks[b].pads[p]; return `<button data-track="${t}" aria-pressed="${t === k}"><span>${LET[b]} ${esc(x.name || `Pad ${p + 1}`)}</span><i>${r.slice(page * 16, page * 16 + 16).map((v) => `<u class="l${level(v)}"></u>`).join('')}</i></button>`; }).join('')}</div>` : '<p>Pola masih kosong.</p>'}
+  <div class="btns"><button class="btn" data-do="clear-row"${row.some(Boolean) ? '' : ' disabled'}>Kosongkan pad ini</button><button class="btn" data-do="clear-seq"${tracks.length ? '' : ' disabled'}>Kosongkan pola</button><button class="btn" data-do="undo"${undo.length ? '' : ' disabled'}>Urungkan</button></div>
+  <h2>Tempo dan nada</h2>
+  <div class="row"><label class="f">Tempo (BPM)<input id="bpm" type="number" inputmode="decimal" min="40" max="240" step="0.1" value="${project.bpm}"></label>
+  <label class="f">Nada dasar<select id="key">${Array.from({ length: 12 }, (_, i) => i - 5).map((n) => opt(n, keyName(n), project.key)).join('')}</select></label>
+  <label class="f">Swing<input type="range" id="swing" min="0" max="1" step="0.05" value="${seq.swing}"></label></div>
+  <div class="f">Loop mulai${seg('launch', project.launch, [[0, 'Langsung'], [1, 'Di ketukan'], [4, 'Di awal bar']])}</div>
+  <div class="f">Tempo Mixdeck${seg('follow', project.follow, [[true, 'Ikuti otomatis'], [false, 'Tempo sendiri']])}</div>
+  ${project.follow ? `<label class="f">Geser ketukan <span id="offText">${project.offset} ms</span><input type="range" id="offset" min="-200" max="200" step="1" value="${project.offset}"></label>` : ''}
+  ${canSave() ? `<h2>Rekam audio</h2><p>Merekam semua suara MixGrid menjadi file WAV. Lagu dari Mixdeck tidak ikut terekam.</p><div class="btns"><button class="btn${recorder ? ' go' : ''}" data-do="wav">${recorder ? 'Selesai dan simpan' : 'Mulai rekam'}</button><span id="recTime"></span></div>` : ''}`;
+}
+async function toggleWav() {
+  if (recorder) {
+    const r = recorder; recorder = null; clearInterval(recT); const bytes = await r.stop(); drawPanel();
+    return saveFile(`MixGrid-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.wav`, bytes);
+  }
+  try { recorder = await audio.record(); } catch { return toast('Perangkat ini tidak bisa merekam audio'); }
+  recT = setInterval(() => {
+    const s = recorder?.seconds() || 0; if ($('recTime')) $('recTime').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    if (s > 1200) { toast('Rekaman berhenti di 20 menit'); toggleWav(); }
+  }, 250); drawPanel();
 }
 
 // ---------- File ----------
 const canSave = () => !!(native || bridge || downloads || !embedded);
 async function saveFile(name, text) {
+  const bin = typeof text !== 'string';
   try {
     if (native) return (await native.save(name, text)) && toast('Tersimpan');
-    if (bridge) return bridge.save(name, text);
-    if (downloads) { await downloads.save({ filename: name, data: text }); return; }
+    if (bridge) return bin ? bridge.saveBase64(name, b64(text)) : bridge.save(name, text);
+    if (downloads) { await downloads.save({ filename: name, data: bin ? new Blob([text], { type: 'audio/wav' }) : text }); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch { toast('File tidak jadi disimpan'); }
@@ -290,13 +439,24 @@ async function addSample(file, b, p) {
     toast(kept ? 'Suara dimuat' : 'Suara dimuat, tetapi hanya untuk sesi ini');
   } catch { toast('File ini tidak bisa dibaca sebagai audio'); }
 }
+async function addKeyboard(file) {
+  if (!file) return;
+  if (file.size > 40e6) return toast('File terlalu besar, maksimal 40 MB');
+  toast('Membuat pad dari rekaman...');
+  try {
+    audio.unlock(); const { bytes, freq } = await audio.padFrom(file), id = `v:${Date.now().toString(36)}:${file.name.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').slice(0, 30) || 'keyboard'}`;
+    await audio.load(id, bytes); const kept = await samples.put(id, bytes);
+    libTab = 'snd'; cat = 'Suara saya'; find = ''; whole = true; drawPanel();
+    toast(!freq ? 'Pad siap, tetapi nadanya tidak terbaca. Pastikan yang direkam nada C.' : kept ? 'Pad siap. Tekan Pasang untuk mengisi satu bank.' : 'Pad siap, tetapi hanya untuk sesi ini');
+  } catch (e) { toast(e.message === 'pendek' ? 'Rekaman terlalu pendek. Tahan nadanya minimal 3 detik.' : e.message === 'hening' ? 'Rekaman ini hening' : 'File ini tidak bisa dibaca sebagai audio'); }
+}
 async function importSet(file) {
   if (!file) return;
   try {
     const raw = JSON.parse(await file.text());
     if (raw.app !== 'MixGrid') throw 0;
-    for (const [id, s] of Object.entries(raw.samples || {})) if (/^u:[\w:-]{1,58}$/.test(id)) { const buf = unb64(s); await samples.put(id, buf); await audio.load(id, buf).catch(() => {}); }
-    undo.push(JSON.stringify(project)); replace(sanitize(raw.project)); toast('Set dimuat');
+    for (const [id, s] of Object.entries(raw.samples || {})) if (/^[uv]:[\w:-]{1,58}$/.test(id)) { const buf = unb64(s); await samples.put(id, buf); await audio.load(id, buf).catch(() => {}); }
+    loadProject(sanitize(raw.project), 'Set dimuat');
   } catch { toast('File ini bukan set MixGrid'); }
 }
 function exportSet() {
@@ -353,7 +513,7 @@ grid.addEventListener('pointerdown', (e) => {
   let vel = project.fixedVel;
   if (project.touchVel === 'position') { const r = el.getBoundingClientRect(); vel = Math.round(Math.max(20, Math.min(127, 127 - ((e.clientY - r.top) / r.height) * 100))); }
   engine.hit(b, p, vel, `t:${e.pointerId}`, e.timeStamp);
-  if (mode === 'edit' && (sel !== p || engine.bank !== b)) { sel = p; if (b !== engine.bank) engine.setBank(b); else { document.querySelector('.sel')?.classList.remove('sel'); padEls.get(`${b}:${p}`)?.classList.add('sel'); drawPanel(); } }
+  if (PICK.has(mode) && (sel !== p || engine.bank !== b)) { sel = p; if (b !== engine.bank) engine.setBank(b); else { document.querySelector('.sel')?.classList.remove('sel'); padEls.get(`${b}:${p}`)?.classList.add('sel'); drawPanel(); } }
 });
 const up = (e) => engine.release(`t:${e.pointerId}`);
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -367,6 +527,7 @@ addEventListener('keydown', (e) => {
   if (e.target.closest?.('input,select') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') { if (learnState) endLearn(false); engine.panic(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') return engine.setBank((engine.bank + (e.key === 'ArrowRight' ? 1 : BANKS - 1)) % BANKS);
+  if (e.code === 'Space' && !isRemote) { if (!e.target.closest?.('button')) { e.preventDefault(); if (!e.repeat) act.play(); } return; }
   const i = KEYS.indexOf(e.code.replace(/^(Key|Digit)/, ''));
   if (i >= 0 && e.code.length <= 6 && !e.repeat) engine.hit(engine.bank, i, project.fixedVel, 'k:' + e.code, e.timeStamp);
 });
@@ -377,6 +538,13 @@ $('chip').onclick = () => { if (!isRemote) setMode('link'); };
 $('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) { if (learnState) endLearn(false); setMode(b.dataset.mode); } };
 $('banks').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) engine.setBank(+b.dataset.bank); });
 $('banks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) engine.setBank(+b.dataset.bank); });
+const act = {
+  play() { audio.unlock(); clock.play(); }, rec() { audio.unlock(); clock.rec = !clock.rec; if (clock.rec && !clock.playing) { undo.push(JSON.stringify(project)); clock.play(true); } drawBar(); },
+  tap(e) { tapTempo(e.timeStamp); }, metro() { audio.unlock(); clock.setMetro(!clock.metro); }, roll() { rollsOpen = !rollsOpen; drawBar(); },
+};
+$('bar').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-t=tap]')) act.tap(e); });
+$('bar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && (b.dataset.t !== 'tap' || !e.detail)) act[b.dataset.t](e); });
+$('rolls').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { clock.repeat = +b.dataset.v; if (!clock.repeat) rollsOpen = false; drawBar(); } });
 $('learnbar').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.size) { learnState.size = +b.dataset.size; learnState.step = 0; project.view = learnState.size === 64 ? 8 : 4; drawBanks(); drawGrid(); drawLearn(); }
@@ -387,7 +555,27 @@ const cur = () => project.banks[engine.bank].pads[sel];
 const settle = () => { const k = `${engine.bank}:${sel}`; engine.toggled.delete(k); engine.stop(k, true); };
 $('panel').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const s = b.closest('[data-seg]')?.dataset.seg;
+  const s = b.closest('[data-seg]')?.dataset.seg, x = b.dataset;
+  if (s === 'lib') { stopPreview(); libTab = x.v; delArm = -1; $('panel').scrollTop = 0; return drawPanel(); }
+  if (s === 'whole') { whole = x.v === 'true'; return drawPanel(); }
+  if (s === 'page') { page = +x.v; return drawPanel(); }
+  if (s === 'bars') return commit((p) => {
+    // Pola yang diperpanjang mengulang isi sebelumnya, bukan menjadi kosong.
+    const old = p.seq.bars * 16, now = +x.v * 16; p.seq.bars = +x.v;
+    for (const r of Object.values(p.seq.tracks)) for (let i = old; i < now; i++) r[i] = r[i % old];
+  });
+  if (s === 'launch') return commit((p) => { p.launch = +x.v; });
+  if (s === 'follow') { commit((p) => { p.follow = x.v === 'true'; }); if (!project.follow) { clock.follow = null; clock.setBpm(project.bpm); } return drawTempo(); }
+  if (x.go) return x.go === 'lib' ? (libTab = 'snd', setMode('lib')) : setMode(x.go);
+  if (x.cat) { cat = x.cat; return drawPanel(); }
+  if (x.hear) return hear(x.hear);
+  if (x.use) return useSound(x.use);
+  if (x.delsnd) { audio.buffers.delete(x.delsnd); await samples.del(x.delsnd); commit((p) => { for (const q of p.banks) for (const d of q.pads) if (d.sound === x.delsnd) d.sound = null; }, { record: false }); return toast('Suara dihapus'); }
+  if (x.tpl) { const t = TEMPLATES.find((v) => v.id === x.tpl); return loadProject(template(t.id, project), `Template ${t.name} dimuat. Bisa diurungkan di Edit.`); }
+  if (x.setload) { const it = sets[+x.setload]; return it && loadProject(sanitize(it.project), `${it.name} dimuat`); }
+  if (x.setdel) { const i = +x.setdel; if (delArm !== i) { delArm = i; return drawPanel(); } delArm = -1; sets.splice(i, 1); saveSets(); return drawPanel(); }
+  if (x.track) { const [tb, tp] = x.track.split(':').map(Number); sel = tp; if (tb !== engine.bank) engine.setBank(tb); else { drawGrid(); drawPanel(); } return; }
+  if (x.step) return commit((p) => { const r = p.seq.tracks[`${engine.bank}:${sel}`] ||= Array(64).fill(0), l = level(r[+x.step]); r[+x.step] = [100, 0, 127, 60][l]; });
   if (s === 'mode') { settle(); return commit(() => { cur().mode = b.dataset.v; }); }
   if (s) return commit((p) => { p[s] = s === 'view' ? +b.dataset.v : s === 'sound' ? b.dataset.v === 'true' : b.dataset.v; if (s === 'sound') audio.stopAll(); });
   if (b.dataset.color !== undefined) return commit(() => { cur().color = b.dataset.color || null; });
@@ -396,13 +584,18 @@ $('panel').addEventListener('click', async (e) => {
   const bi = engine.bank, pi = sel;
   switch (b.dataset.do) {
     case 'sample': return addSample(await pick('audio/*'), bi, pi);
+    case 'clear-row': return commit((p) => { delete p.seq.tracks[`${bi}:${pi}`]; });
+    case 'clear-seq': return commit((p) => { p.seq.tracks = {}; });
+    case 'wav': return toggleWav();
+    case 'set-save': { const n = $('setName').value.trim() || `Set ${sets.length + 1}`, i = sets.findIndex((v) => v.name === n), it = { name: n, project: JSON.parse(JSON.stringify(project)) }; const old = [...sets]; if (i >= 0) sets[i] = it; else sets.push(it); if (saveSets()) toast(i >= 0 ? 'Set diperbarui' : 'Set disimpan'); else sets = old; return drawPanel(); }
+    case 'kbd': return addKeyboard(await pick('audio/*'));
     case 'undo': if (undo.length) replace(sanitize(JSON.parse(undo.pop()))); return;
     case 'copy': clip = JSON.stringify(cur()); drawPanel(); return toast('Pad disalin');
     case 'paste': settle(); return commit((p) => { const { num, ch } = cur(); p.banks[bi].pads[pi] = { ...JSON.parse(clip), num, ch }; });
-    case 'resetbank': engine.panic(); return commit((p) => { p.banks[bi] = defaultProject().banks[bi]; });
+    case 'resetbank': engine.panic(); return commit((p) => { p.banks[bi] = template('house').banks[bi]; });
     case 'export': return exportSet();
     case 'import': return importSet(await pick('.json,application/json'));
-    case 'resetall': undo.push(JSON.stringify(project)); replace(defaultProject()); return toast('Set dikembalikan. Buka Edit untuk mengurungkan.');
+    case 'resetall': undo.push(JSON.stringify(project)); replace(template('house')); return toast('Set dikembalikan. Buka Edit untuk mengurungkan.');
     case 'mixxx-save': return saveFile('MixGrid.midi.xml', mixxxMapping(project));
     case 'mixxx-install': { const f = await native.installMixxx(mixxxMapping(project)).catch(() => null); return f ? toast('Mapping terpasang. Buka ulang Mixxx.') : toast('Folder Mixxx belum ada. Jalankan Mixxx sekali, atau simpan filenya.'); }
     case 'deck-on': return joinDeck($('deckCode').value);
@@ -414,17 +607,25 @@ $('panel').addEventListener('click', async (e) => {
 $('panel').addEventListener('input', (e) => {
   const id = e.target.id, v = e.target.value;
   if (id === 'master') { project.master = +v; audio.setLevel(+v); save(); }
-  if (id === 'eGain') { cur().gain = +v; save(); }
+  const f = { eGain: 'gain', ePan: 'pan', eFilter: 'filter', eEcho: 'echo', eVerb: 'verb', eAttack: 'attack', eRelease: 'release' }[id];
+  if (f) { cur()[f] = +v; save(); }
+  if (id === 'eAttack') $('atText').textContent = sec(+v);
+  if (id === 'eRelease') $('reText').textContent = sec(+v);
+  if (id === 'find') { find = v; document.querySelector('.chips').hidden = !!v; drawSounds(); }
+  if (id === 'swing') { project.seq.swing = +v; save(); }
+  if (id === 'offset') { project.offset = +v; $('offText').textContent = `${v} ms`; save(); }
 });
 $('panel').addEventListener('change', (e) => {
   const t = e.target, v = t.value;
   if (t.dataset.role) return commitRole(t.dataset.role, v);
   if (t.id === 'guide') { guide = v; return drawPanel(); }
-  const set = { eName: (d) => { d.name = v; }, eSound: (d) => { d.sound = v || null; }, eChoke: (d) => { d.choke = +v; }, ePitch: (d) => { d.pitch = +v; }, eType: (d) => { d.type = v; },
+  const set = { eName: (d) => { d.name = v; }, eSound: (d) => { d.sound = v || null; if (v) { if (SOUNDS[v] || LOOPS[v] || endless(v)) { const { mode: m, choke: c, attack = 0, release = 0 } = padFor(v); Object.assign(d, { mode: m, choke: c, attack, release }); } audio.need([v]); } }, eChoke: (d) => { d.choke = +v; }, ePitch: (d) => { d.pitch = +v; if (d.chord && isChordName(d.name)) d.name = chordName(d); }, eChord: (d) => { d.chord = v; if (v && (!d.name || isChordName(d.name) || d.name === soundName(d.sound))) d.name = chordName(d); }, eType: (d) => { d.type = v; },
     eNum: (d) => { d.num = Math.max(0, Math.min(127, Math.round(+v) || 0)); }, eCh: (d) => { d.ch = v ? +v : null; },
     eMx: (d) => { const a = ACTIONS.get(v); d.md = a?.md ?? null; d.mx = a?.mx ?? null; d.fb = a?.fb ?? null; } }[t.id];
   if (set) { settle(); return commit(() => set(cur())); }
   if (t.id === 'eBank') commit((p) => { p.banks[engine.bank].name = v; });
+  if (t.id === 'bpm') { if (clock.following) toast('Tempo sedang mengikuti Mixdeck'); else setBpm(+v || project.bpm); t.value = project.bpm; }
+  if (t.id === 'key') { commit((p) => { p.key = +v; }); audio.key = +v; }
   if (t.id === 'fixedVel') commit((p) => { p.fixedVel = +v; });
 });
 function commitRole(key, role) {
@@ -455,6 +656,7 @@ if (!isRemote) {
   }
   if (bridge) androidMidi(midi, bridge);
   else if (!embedded) webMidi(midi).then((s) => { midiStatus = s; drawChip(); if (mode === 'link') drawPanel(); });
-  samples.all().then((m) => { for (const [id, buf] of m) audio.load(id, buf).catch(() => {}); if (mode === 'edit') drawPanel(); });
+  clock.setBpm(project.bpm);
+  samples.all().then((m) => { for (const [id, buf] of m) audio.load(id, buf).catch(() => {}); if (mode === 'edit' || mode === 'lib') drawPanel(); });
   window.claude?.use?.('downloads').then((d) => { downloads = d; if (d && mode !== 'main') drawPanel(); }).catch(() => {});
 }

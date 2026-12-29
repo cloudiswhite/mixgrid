@@ -1,6 +1,12 @@
 # MixGrid
 
-Pad controller untuk [Mixdeck](https://github.com/cloudiswhite/mixdeck): hot cue, loop, stem, EQ kill, sampler, beat jump, dan Beat FX.
+Pad controller untuk [Mixdeck](https://github.com/cloudiswhite/mixdeck), dan alat musik mandiri dengan suara serta template sendiri.
+
+- **Template**: House, Techno, Trap, Drum & Bass, Reggaeton, Koplo, Lo-fi, Keyboard Pro (akor penuh dengan pad berlapis), Gaya Keyboard (karakter Roland, Yamaha, Nord, dan Korg), Gereja (pad ibadah di 12 nada dasar), Mixdeck penuh, dan Kosong. Bank A sampai D memakai suara MixGrid, bank E sampai H mengendalikan Mixdeck.
+- **Pustaka**: 105 suara dan 31 loop yang disintesis di `src/sounds.js`, tanpa sampel pihak lain. File audio sendiri juga bisa dimuat, dan rekaman satu nada dari keyboard bisa diubah menjadi pad tanpa putus. Suara "Gaya" adalah sintesis yang meniru karakter, bukan suara pabrik; MixGrid tidak berafiliasi dengan merek mana pun.
+- **Pola**: step sequencer 1 sampai 4 bar, rekam langsung, swing, metronom, dan ulang otomatis.
+- **Mixdeck**: tempo dan awal bar mengikuti deck yang paling keras (pesan `clock` di MixDeck Link).
+- **Suara per pad**: volume, nada, kiri-kanan, filter, echo, dan reverb. Hasil permainan bisa direkam ke WAV.
 
 ## Versi web
 
@@ -39,6 +45,9 @@ Paket belum memakai sertifikat berbayar, jadi peringatan sistem saat pertama dib
 | Folder | Isi |
 | --- | --- |
 | `src/engine.js` | mesin pad, bank, dan pesan MIDI |
+| `src/sounds.js`, `src/audio.js` | pustaka suara, loop, efek, dan perekam |
+| `src/clock.js` | tempo, loop, sequencer, dan sinkron Mixdeck |
+| `src/templates.js` | template |
 | `src/devices.js` | profil controller dan LED |
 | `src/mixxx.js` | pembuat mapping Mixxx |
 | `src/remote.js`, `electron/remote-server.js` | mode nirkabel |

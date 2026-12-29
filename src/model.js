@@ -1,5 +1,5 @@
 // Model data MixGrid: set, bank, pad, dan tema. Tidak menyentuh DOM atau MIDI.
-export const VERSION = 2;
+export const VERSION = 3;
 export const BANKS = 8, PADS = 16;
 const ROLLS = ['0.0625', '0.125', '0.25', '0.5', '1', '2', '4', '8'];
 const LOOPS = ['0.25', '0.5', '1', '2', '4', '8', '16', '32']; // sama dengan urutan pad LOOP di Mixdeck
@@ -22,9 +22,19 @@ export const padFromGm = (note) => {
   return i < 0 || i > 15 ? -1 : (3 - (i >> 2)) * 4 + (i & 3);
 };
 
-const pad = (i, over = {}) => ({
+// Bunyi yang tidak berhenti sendiri: loop dan pad ibadah. Tidak boleh dipasang sebagai "sekali tekan".
+export const endless = (id) => /^(p:|ibadah-|pro-|v:)/.test(id || '');
+// Susunan akor terbuka seperti di keyboard: nada dasar, kuint, lalu terts di atasnya.
+export const CHORDS = { '': [0], 5: [-12, 0, 7, 12], maj: [0, 7, 12, 16], min: [0, 7, 12, 15], add9: [0, 7, 14, 16], maj7: [0, 7, 11, 16], m7: [0, 7, 10, 15], sus2: [0, 7, 12, 14], sus4: [0, 7, 12, 17], 7: [0, 7, 10, 16] };
+export const CHORD_NAMES = { '': 'Satu nada', 5: 'Nada dasar dan kuint', maj: 'Mayor', min: 'Minor', add9: 'Add9', maj7: 'Mayor 7', m7: 'Minor 7', sus2: 'Sus2', sus4: 'Sus4', 7: 'Dominan 7' };
+const SUFFIX = { 5: '', maj: '', min: 'm', add9: 'add9', maj7: 'maj7', m7: 'm7', sus2: 'sus2', sus4: 'sus4', 7: '7' };
+const TONES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+export const chordName = (d, key = 0) => TONES[(((d.pitch + key) % 12) + 12) % 12] + (SUFFIX[d.chord] ?? '');
+export const isChordName = (n) => /^[A-G]#?(m|add9|maj7|m7|sus2|sus4|7)?$/.test(n);
+export const emptySeq = () => ({ bars: 1, swing: 0, tracks: {} });
+export const pad = (i, over = {}) => ({
   name: '', color: null, type: 'note', num: gmNote(i), ch: null, mode: 'hold',
-  sound: null, gain: 1, pitch: 0, choke: 0, md: null, mx: null, fb: null, ...over,
+  sound: null, gain: 1, pitch: 0, choke: 0, pan: 0, filter: 0, echo: 0, verb: 0, attack: 0, release: 0, chord: '', md: null, mx: null, fb: null, ...over,
 });
 
 const decks = (make) => Array.from({ length: PADS }, (_, i) => {
@@ -79,7 +89,9 @@ export function defaultProject() {
   ];
   return {
     v: VERSION, theme: 'mixgrid', view: 4, sound: true, master: 0.8,
-    curve: 'linear', fixedVel: 110, touchVel: 'fixed', roles: {}, learn: {}, banks,
+    curve: 'linear', fixedVel: 110, touchVel: 'fixed', roles: {}, learn: {},
+    // launch = batas peluncuran loop dalam ketukan (0 langsung, 1 ketuk, 4 satu bar). key = geser nada dari A.
+    bpm: 120, key: 0, launch: 4, follow: true, offset: 0, seq: emptySeq(), banks,
   };
 }
 
@@ -96,6 +108,13 @@ function mdOf(p, v) {
   if (v >= 2 || !Array.isArray(p.mx)) return null;
   byMx ||= new Map(defaultProject().banks.flatMap((b) => b.pads).filter((d) => d.mx && d.md).map((d) => [d.mx.join('|'), d.md]));
   return byMx.get(p.mx.join('|')) ?? null;
+}
+
+function seqOf(raw) {
+  const r = obj(raw), s = { bars: one(r.bars, [1, 2, 4], 1), swing: num(r.swing, 0, 1, 0), tracks: {} };
+  for (const [k, row] of Object.entries(obj(r.tracks)).slice(0, BANKS * PADS))
+    if (/^[0-7]:(\d|1[0-5])$/.test(k) && Array.isArray(row)) s.tracks[k] = Array.from({ length: 64 }, (_, i) => int(row[i], 0, 127, 0));
+  return s;
 }
 
 // Setiap set dari luar (file, penyimpanan, jaringan) lewat sini sebelum dipakai.
@@ -115,6 +134,7 @@ export function sanitize(raw) {
     theme: one(r.theme, Object.keys(THEMES), d.theme), view: one(r.view, [4, 8], 4), sound: r.sound !== false,
     master: num(r.master, 0, 1, d.master), curve: one(r.curve, ['linear', 'soft', 'hard', 'fixed'], 'linear'),
     fixedVel: int(r.fixedVel, 1, 127, 110), touchVel: one(r.touchVel, ['fixed', 'position'], 'fixed'), roles, learn,
+    bpm: num(r.bpm, 40, 240, 120), key: int(r.key, -5, 6, 0), launch: one(r.launch, [0, 1, 4], 4), follow: r.follow !== false, offset: int(r.offset, -200, 200, 0), seq: seqOf(r.seq),
     banks: d.banks.map((db, b) => {
       const rb = obj(r.banks[b]);
       return {
@@ -126,9 +146,10 @@ export function sanitize(raw) {
             name: String(p.name ?? '').slice(0, 24),
             color: ['a', 'b', 'c'].includes(p.color) || /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : null,
             type: one(p.type, ['note', 'cc', 'pc', 'none'], 'note'), num: int(p.num, 0, 127, dp.num),
-            ch: p.ch == null ? null : int(p.ch, 1, 16, null), mode: one(p.mode, ['hold', 'toggle', 'trigger'], 'hold'),
+            ch: p.ch == null ? null : int(p.ch, 1, 16, null), mode: one(p.mode, endless(p.sound) ? ['hold', 'toggle'] : ['hold', 'toggle', 'trigger'], endless(p.sound) ? 'toggle' : 'hold'),
             sound: typeof p.sound === 'string' && /^[\w:-]{1,60}$/.test(p.sound) ? p.sound : null,
             gain: num(p.gain, 0, 1.5, 1), pitch: int(p.pitch, -24, 24, 0), choke: int(p.choke, 0, 8, 0),
+            pan: num(p.pan, -1, 1, 0), filter: num(p.filter, -1, 1, 0), echo: num(p.echo, 0, 1, 0), verb: num(p.verb, 0, 1, 0), attack: num(p.attack, 0, 8, 0), release: num(p.release, 0, 8, 0), chord: one(p.chord, Object.keys(CHORDS), ''),
             md: mdOf(p, r.v), mx: pair(p.mx), fb: pair(p.fb),
           };
         }),

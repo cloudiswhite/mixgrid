@@ -8,8 +8,8 @@ export const codeOf = (s) => {
 };
 
 export class Mixdeck {
-  constructor({ onstate, onlink }) {
-    Object.assign(this, { onstate, onlink, cid: Math.random().toString(36).slice(2, 12), lit: new Set(), decks: [], smp: [], seen: 0, via: '', error: '', rtt: [], code: '', wait: 1000 });
+  constructor({ onstate, onlink, onclock }) {
+    Object.assign(this, { onstate, onlink, onclock, cid: Math.random().toString(36).slice(2, 12), lit: new Set(), decks: [], smp: [], seen: 0, via: '', error: '', rtt: [], code: '', wait: 1000 });
     try {
       this.bc = new BroadcastChannel('mixdeck');
       this.bc.onmessage = (e) => this.recv(e.data, 'tab');
@@ -42,6 +42,9 @@ export class Mixdeck {
       this.smp = Array.isArray(m.smp) ? m.smp.slice(0, 8).map((s) => String(s).slice(0, 16)) : [];
       this.decks = Array.isArray(m.decks) ? m.decks.slice(0, 2).map((d) => ({ title: String(d?.title || '').slice(0, 80), bpm: +d?.bpm || 0, playing: !!d?.playing })) : [];
       this.onstate?.();
+    } else if (m.type === 'clock') {
+      // Ketukan deck yang sedang terdengar, dikirim Mixdeck beberapa kali per detik.
+      if (m.bpm >= 40 && m.bpm <= 240 && Number.isFinite(m.beat)) this.onclock?.(+m.bpm, m.beat, (this.latency() || 0) / 1000);
     } else return;
     const was = this.linked;
     this.seen = performance.now(); this.via = via; this.error = '';
