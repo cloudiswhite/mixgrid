@@ -1,12 +1,29 @@
 // Sampler internal, efek, dan perekam. Sengaja tanpa kompresor: DynamicsCompressor menambah jeda sekitar 6 ms.
-import { SOUNDS, LOOPS, isPro, render } from './sounds.js';
+import { SOUNDS, LOOPS, LEVEL, isPro, render, zoneOf } from './sounds.js';
 
-const TONAL = new Set(['Bass', 'Akor', 'Melodi']);
+const TONAL = new Set(['Bass', 'Akor', 'Melodi', 'Alat musik']);
 import { CHORDS, endless } from './model.js';
 export class Audio {
   constructor() { this.buffers = new Map(); this.voices = new Map(); this.live = new Set(); this.late = new Map(); this.level = 0.8; this.bpm = 120; this.wait = new Set(); }
   now() { return this.ctx ? this.ctx.currentTime : 0; }
 
+  // Rekaman asli ditanam sebagai MP3 di dalam halaman dan dibaca saat dipakai saja, supaya hemat memori.
+  recording(id) {
+    if (this.buffers.has(id) || (this.reading ||= new Map()).has(id)) return this.reading?.get(id);
+    const job = (async () => {
+      const list = this.pack?.()?.[id], s = SOUNDS[id]; if (!list) return;
+      const C = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, all = [];
+      for (const text of list) {
+        const raw = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer, x = new C(2, 1, 44100);
+        const b = await new Promise((ok, no) => { const p = x.decodeAudioData(raw, ok, no); p?.catch?.(no); });
+        all.push(b);
+      }
+      // Nada-nada satu alat musik berbagi satu tingkat volume, lapisan drum masing-masing penuh.
+      const lv = LEVEL[s.cat], most = Math.max(...all.map((b) => top(chans(b))));
+      this.buffers.set(id, all.map((b) => (s.loop ? cycle(b, lv) : trim(b, s.zones[0][0] ? lv * top(chans(b)) / most : lv, s.cat === 'Efek' ? 0.004 : 0.05)))); this.ready(id);
+    })().catch(() => {}).then(() => this.reading.delete(id));
+    this.reading.set(id, job); return job;
+  }
   // Suara dibuat di worker. Kalau worker tidak tersedia, dibuat satu per satu di sini.
   start(code, ids) {
     if (!globalThis.AudioBuffer) return;
@@ -15,11 +32,13 @@ export class Audio {
       this.worker.onmessage = ({ data }) => { if (data === 'tick') this.ontick?.(); else this.keep(data.id, data.ch); };
       this.worker.onerror = () => { this.worker = null; if (this.busy) { this.wait = new Set([this.busy, ...this.wait]); this.busy = null; } this.pump(); if (this.beating) this.beat(true); };
     } catch {}
-    this.need([...ids, ...Object.keys(SOUNDS).filter((id) => !SOUNDS[id].loop)]); // pad panjang dibuat saat dipakai, supaya hemat memori
+    this.need([...ids, ...Object.keys(SOUNDS).filter((id) => !SOUNDS[id].loop && !SOUNDS[id].rec)]); // pad panjang dibuat saat dipakai, supaya hemat memori
   }
   // Antrean satu per satu: suara yang baru diminta selalu didahulukan.
   need(ids) {
-    const want = [...new Set(ids.flatMap((x) => (LOOPS[x] ? LOOPS[x].tracks.map((t) => t.sound) : [x])))].filter((id) => SOUNDS[id] && !this.buffers.has(id) && id !== this.busy);
+    const all = [...new Set(ids.flatMap((x) => (LOOPS[x] ? LOOPS[x].tracks.map((t) => t.sound) : [x])))];
+    for (const id of all) if (SOUNDS[id]?.rec) this.recording(id);
+    const want = all.filter((id) => SOUNDS[id] && !SOUNDS[id].rec && !this.buffers.has(id) && id !== this.busy);
     this.wait = new Set([...want, ...this.wait]); this.pump();
   }
   pump() {
@@ -76,8 +95,8 @@ export class Audio {
     // Awalan dan ekor dibuang; bagian tengah yang stabil dijadikan putaran dengan sambungan melebur.
     const from = (a0 + Math.min(20, Math.floor((z0 - a0) * 0.15))) * W, len = Math.min(z0 * W - from, Math.floor(sr * 16));
     if (len < sr * 2) throw new Error('pendek');
-    const f = pitchOf(L, from + Math.floor(len / 3), sr), semi = f ? 12 * Math.log2(130.813 / f) : 0, near = semi - 12 * Math.round(semi / 12), X = Math.floor(len * 0.35), N = len - X;
-    const looped = [L, R].map((c) => { const o = new Float32Array(N); for (let i = 0; i < N; i++) { const k = i / X; o[i] = i < X ? c[from + i] * Math.sin(k * Math.PI / 2) + c[from + N + i] * Math.cos(k * Math.PI / 2) : c[from + i]; } return o; });
+    const f = pitchOf(L, from + Math.floor(len / 3), sr), semi = f ? 12 * Math.log2(130.813 / f) : 0, near = semi - 12 * Math.round(semi / 12), N = len - Math.floor(len * 0.35);
+    const looped = [L, R].map((c) => seam(c, from, len));
     // Menyetel ulang nada dengan interpolasi melingkar, jadi titik sambungnya tetap utuh.
     const rate = Math.pow(2, near / 12), M = Math.floor(N / rate), out = looped.map((c) => { const o = new Float32Array(M); for (let i = 0; i < M; i++) { const x = i * N / M, b = Math.floor(x), k = x - b, p = c[(b - 1 + N) % N], q = c[b % N], r = c[(b + 1) % N], s = c[(b + 2) % N]; o[i] = q + 0.5 * k * (r - p + k * (2 * p - 5 * q + 4 * r - s + k * (3 * (q - r) + s - p))); } return o; });
     let pk = 0; for (const c of out) for (const v of c) pk = Math.max(pk, Math.abs(v)); for (const c of out) for (let i = 0; i < M; i++) c[i] *= 0.5 / pk;
@@ -90,17 +109,19 @@ export class Audio {
   setLevel(v) { this.level = v; if (this.main) this.main.gain.value = v; }
 
   // Satu bunyi pada waktu t. Node efek hanya dibuat kalau dipakai, supaya jalurnya sependek mungkin.
-  note(sound, d, { t = 0, semi = 0, vel = 1, loop = false } = {}) {
+  note(sound, d, { t = 0, semi = 0, vel = 1, hard = 100, notes, loop = false } = {}) {
     if (!this.ctx) this.unlock();
     if (!this.ctx) return null;
-    if (!this.buffers.has(sound) && SOUNDS[sound]) this.make(sound);
+    const s0 = SOUNDS[sound], rec = s0?.rec;
+    if (!this.buffers.has(sound) && s0) { if (rec) { this.recording(sound); return null; } this.make(sound); }
     const buf = this.buffers.get(sound); if (!buf) return null;
     // Nada dasar set menggeser semua suara bernada bersama-sama, drum dan efek tetap.
     if (this.key && (isPro(sound) || TONAL.has(SOUNDS[sound]?.cat))) semi += this.key;
     const x = this.ctx, g = x.createGain(), nodes = [g];
     // Satu pad bisa berisi akor: tiap nada satu sumber, semuanya lewat efek yang sama.
-    const tones = CHORDS[d.chord] || CHORDS[''], amp = d.gain * vel * (tones.length > 1 ? 1.15 / Math.sqrt(tones.length) : 1);
-    const srcs = tones.map((n) => { const s = x.createBufferSource(); s.buffer = buf; s.playbackRate.value = Math.pow(2, (semi + n) / 12); s.loop = loop; s.connect(g); return s; });
+    const tones = notes || CHORDS[d.chord] || CHORDS[''], amp = d.gain * vel * (tones.length > 1 ? 1.15 / Math.sqrt(tones.length) : 1);
+    const turn = rec ? (this.turn = (this.turn || 0) + 1) : 0;
+    const srcs = tones.map((n) => { const s = x.createBufferSource(), z = rec ? zoneOf(s0, semi + n, hard, turn) : { semi: semi + n }; s.buffer = rec ? buf[z.i] : buf; s.playbackRate.value = Math.pow(2, z.semi / 12); s.loop = loop; s.connect(g); return s; });
     g.gain.value = amp;
     if (d.attack) { const at = Math.max(t, x.currentTime); g.gain.setValueAtTime(0, at); g.gain.setTargetAtTime(amp, at, d.attack / 3); }
     let tail = g;
@@ -110,10 +131,11 @@ export class Audio {
     tail.connect(this.main);
     for (const [amt, bus] of [[d.echo, this.echo], [d.verb, this.verb]]) if (amt) { const s = x.createGain(); s.gain.value = amt; tail.connect(s).connect(bus); nodes.push(s); }
     // Pad panjang mulai dari titik acak supaya tiap nada dan tiap tekanan sedikit berbeda, seperti synth analog.
-    for (const s of srcs) s.start(Math.max(t, 0), loop && endless(sound) ? Math.random() * buf.duration : 0);
-    const v = { srcs, g, choke: d.choke, t, release: d.release };
+    for (const s of srcs) s.start(Math.max(t, 0), loop && endless(sound) ? Math.random() * s.buffer.duration : 0);
+    const v = { srcs, g, choke: d.choke, t, release: d.release || (s0?.cat === 'Alat musik' ? 0.25 : 0) };
     this.live.add(v);
-    srcs[0].onended = () => { v.done = true; this.live.delete(v); v.onend?.(); for (const n of nodes) n.disconnect(); };
+    // Nada akor bisa berbeda panjang: efek baru dilepas setelah yang terpanjang selesai.
+    srcs.reduce((a, b) => (b.buffer.duration / b.playbackRate.value > a.buffer.duration / a.playbackRate.value ? b : a)).onended = () => { v.done = true; this.live.delete(v); v.onend?.(); for (const n of nodes) n.disconnect(); };
     return v;
   }
   end(v, t, fast) {
@@ -127,11 +149,11 @@ export class Audio {
     if (d.choke) for (const [k, v] of this.voices) if (v.choke === d.choke) this.stop(k, t);
     // Pad panjang yang belum selesai dibuat menyusul begitu siap, supaya layar tidak tersendat.
     // File milik pengguna baru bisa dibaca setelah sentuhan pertama, jadi berlaku juga untuknya.
-    if (!this.buffers.has(d.sound) && t === undefined && (/^[uv]:/.test(d.sound) || (this.worker && SOUNDS[d.sound]?.loop))) {
+    if (!this.buffers.has(d.sound) && t === undefined && (/^[uv]:/.test(d.sound) || SOUNDS[d.sound]?.rec || (this.worker && SOUNDS[d.sound]?.loop))) {
       if (d.choke) for (const [k, a] of [...this.late]) if (a[0].choke === d.choke) this.late.delete(k);
       this.late.set(key, [d, vel]); this.need([d.sound]); return;
     }
-    const v = this.note(d.sound, d, { t, semi: d.pitch, vel: Math.pow(vel / 127, 1.4), loop: d.mode === 'toggle' || endless(d.sound) });
+    const v = this.note(d.sound, d, { t, semi: d.pitch, vel: Math.pow(vel / 127, 1.4), hard: vel, loop: d.mode === 'toggle' || endless(d.sound) });
     if (!v) return;
     // Bunyi awalan yang berdenting sekali di atas pad, seperti suara lonceng pada synth digital.
     const hit = SOUNDS[d.sound]?.hit; if (hit) this.note(hit.sound, { ...d, attack: 0, release: 0.2, gain: d.gain * hit.gain }, { t, semi: d.pitch + hit.semi, vel: Math.pow(vel / 127, 1.4) });
@@ -164,6 +186,21 @@ export class Audio {
     const t0 = x.currentTime;
     return { seconds: () => x.currentTime - t0, stop: async () => { await new Promise((r) => setTimeout(r, 120)); this.clip.disconnect(n); n.disconnect(); z.disconnect(); return wav(chunks, x.sampleRate); } };
   }
+}
+// Menyambung bagian stabil sebuah rekaman menjadi putaran dengan peleburan 35 persen.
+function seam(c, from, len) { const X = Math.floor(len * 0.35), N = len - X, o = new Float32Array(N); for (let i = 0; i < N; i++) { const k = i / X; o[i] = i < X ? c[from + i] * Math.sin(k * Math.PI / 2) + c[from + N + i] * Math.cos(k * Math.PI / 2) : c[from + i]; } return o; }
+const chans = (b) => Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), top = (cs) => { let p = 1e-6; for (const c of cs) for (const v of c) p = Math.max(p, Math.abs(v)); return p; };
+function pack(cs, sr, level) { const k = level / top(cs), b = new AudioBuffer({ length: cs[0].length, numberOfChannels: cs.length, sampleRate: sr }); cs.forEach((c, i) => b.getChannelData(i).set(c.map((v) => v * k))); return b; }
+// MP3 menambah hening di awal. Dibuang supaya pukulan berbunyi tepat saat pad ditekan.
+function trim(b, level, gate) {
+  const cs = chans(b), min = top(cs) * gate; let a = 0; while (a < 4000 && a < b.length - 1 && cs.every((c) => Math.abs(c[a]) < min)) a++;
+  a = Math.max(0, a - 40); return pack(cs.map((c) => { const o = c.slice(a); for (let i = 0; i < 24; i++) o[i] *= i / 24; for (let i = 1; i < 200 && i <= o.length; i++) o[o.length - i] *= i / 200; return o; }), b.sampleRate, level);
+}
+// Pad panjang dari rekaman: volume diratakan dulu, lalu bagian tengahnya disambung menjadi putaran.
+function cycle(b, level) {
+  const cs = chans(b), sr = b.sampleRate, W = Math.floor(sr * 0.25), n = Math.floor(b.length / W), e = Array.from({ length: n }, (_, k) => { let s = 1e-9; for (const c of cs) for (let i = k * W; i < (k + 1) * W; i++) s += c[i] * c[i]; return Math.sqrt(s / W); }), ref = Math.max(...e);
+  const g = e.map((v) => Math.min(8, ref / v)), flat = cs.map((c) => c.map((v, i) => { const x = Math.min(n - 1.001, Math.max(0, i / W - 0.5)), k = Math.floor(x), f = x - k; return v * (g[k] * (1 - f) + g[k + 1] * f); }));
+  const from = Math.floor(sr * 0.6), len = b.length - from - Math.floor(sr * 0.1); return pack(flat.map((c) => seam(c, from, len)), sr, level);
 }
 // Nada dasar lewat autokorelasi, 55 sampai 1100 Hz. Mengembalikan 0 kalau tidak jelas.
 export function pitchOf(x, at, sr) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOUNDS, LOOPS, CATS, render } from '../src/sounds.js';
+import fs from 'node:fs';
+import { SOUNDS, LOOPS, CATS, render, zoneOf } from '../src/sounds.js';
 import { TEMPLATES, template, padFor } from '../src/templates.js';
 import { sanitize, defaultProject, CHORDS, chordName } from '../src/model.js';
 import { Clock } from '../src/clock.js';
@@ -15,7 +16,7 @@ const rig = (project = template('house')) => {
 };
 
 test('semua suara bersih: tidak ada NaN, tidak pecah, dan berakhir hening', () => {
-  for (const id in SOUNDS) for (const c of render(id)) {
+  for (const id in SOUNDS) if (!SOUNDS[id].rec) for (const c of render(id)) {
     let pk = 0, sum = 0; for (const v of c) { assert.ok(Number.isFinite(v), id); pk = Math.max(pk, Math.abs(v)); sum += v; }
     assert.ok(pk > 0.15 && pk <= 0.9, `${id} ${pk}`); assert.ok(Math.abs(sum / c.length) < 0.02, `${id} DC`); if (!SOUNDS[id].loop) { assert.ok(Math.abs(c.at(-1)) < 1e-3 && Math.abs(c[0]) < 0.5, id); continue; }
     // Pad panjang: lompatan di titik sambung tidak lebih besar daripada langkah biasa di dalamnya, dan volumenya rata.
@@ -82,4 +83,15 @@ test('template Keyboard Pro: akor diatonis, nama mengikuti nada dasar', () => {
 });
 test('nada rekaman keyboard terbaca, termasuk nada dengan banyak harmonik', () => {
   for (const f of [65.4, 130.8, 185, 261.6, 523.3]) { const x = Float32Array.from({ length: 44100 }, (_, i) => { let s = 0; for (let h = 1; h < 9; h++) s += Math.sin(i * h * f * 2 * Math.PI / 44100 + h) / h; return s * 0.2; }); assert.ok(Math.abs(1200 * Math.log2(pitchOf(x, 1000, 44100) / f)) < 6, `${f} ${pitchOf(x, 1000, 44100)}`); }
+});
+
+test('rekaman: isi berkas lengkap, nada terdekat dipilih, lapisan mengikuti kerasnya pukulan, dan bergiliran', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../samples/pack.json', import.meta.url), 'utf8'));
+  for (const [id, s] of Object.entries(SOUNDS)) if (s.rec) { assert.equal(pack[id]?.length, s.zones.length, id); assert.ok(CATS.includes(s.cat), id); assert.equal(s.zones.some((z) => !z[1]), true, id + ' butuh lapisan paling pelan'); }
+  const p = SOUNDS['r-piano']; for (const semi of [-24, -7, 0, 3, 12, 30]) { const z = zoneOf(p, semi, 100); assert.ok(Math.abs(p.zones[z.i][0] + z.semi - (57 + semi)) < 1e-6); assert.ok(semi < -12 || semi > 15 || Math.abs(z.semi) <= 6.2, `${semi} ${z.semi}`); }
+  const k = SOUNDS['r-kick']; assert.equal(zoneOf(k, 0, 20).i, 0); assert.equal(zoneOf(k, 0, 80).i, 1); assert.notEqual(zoneOf(k, 0, 127, 0).i, zoneOf(k, 0, 127, 1).i);
+});
+test('loop bisa memainkan akor dan pukulan pelan memakai lapisan pelan', () => {
+  const r = rig(); r.clock.launch('a', { sound: 'p:house-grand', pitch: 2 }, 127); r.run(1);
+  assert.deepEqual(r.log[0].notes, [0, 3, 7]); assert.equal(r.log[0].semi, 2); assert.equal(r.log[0].hard, 127);
 });

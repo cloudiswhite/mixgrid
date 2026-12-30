@@ -11,6 +11,15 @@ const KIT = {
   reggaeton: 'horn siren riser laser  conga conga-slap bongo cowbell  rim shaker tamborin crash  kick-empuk snare hatc hato',
   koplo: 'horn siren ketipung crash  kendang-pak kendang-tak kendang-tung kendang-dang  kendang-dut tamborin cowbell hato  kick-empuk snare hatc clap',
   lofi: 'scratch vinyl-stop cymbal-balik blip  conga bongo woodblock ride  rim shaker snap crash  kick-lofi snare-lofi hat-lofi hato',
+  amapiano: 'horn riser-noise impact downlifter  r-tumba r-conga r-quinto r-agogo-h  r-crossstick r-shaker r-cowbell r-crash  kick-empuk r-clap hatc r-hato',
+  funk: 'r-petasan r-vibraslap cymbal-balik scratch  r-toml r-tomh r-cowbell r-ride  r-crossstick r-clap r-tamborin r-crash  r-kick r-snare r-hatc r-hato',
+  boombap: 'scratch vinyl-stop horn blip  r-toml r-tomh r-conga r-ride  r-crossstick r-clap r-shaker r-crash  r-kick-padat r-snare-besar r-hatc r-hato',
+  garage: 'siren riser laser downlifter  r-conga r-bongo-h r-cowbell ride  r-crossstick snap r-shaker crash  kick-house snare-tebal r-hatc r-hato',
+  funkot: 'horn siren laser riser  r-bongo-l r-bongo-h r-agogo-h r-agogo-l  r-cowbell r-shaker r-tamborin r-crash  kick-dnb r-clap hatc r-hato',
+  dangdut: 'r-guiro r-triangle ketipung r-crash  r-bongo-l r-bongo-h kendang-tung kendang-tak  kendang-dut kendang-dang r-tamborin r-hato  r-kick r-snare r-hatc r-clap',
+  latin: 'r-vibraslap r-guiro r-triangle r-windchime  r-tumba r-conga r-quinto r-conga-tutup  r-bongo-l r-bongo-h r-cowbell r-cabasa  r-kick r-crossstick r-hatc r-ride',
+  synthwave: 'laser riser cymbal-balik impact  r-toml r-tomh cowbell ride  rim r-clap tamborin r-crash  kick r-snare-besar hatc hato',
+  worship: 'r-swell r-windchime r-timpani-roll r-gong  r-toml r-tomh r-timpani r-ridebell  r-crossstick r-shaker r-tamborin r-crash  r-kick r-snare-besar r-hath r-ride',
 };
 const FX = 'siren horn laser scratch  riser riser-noise cymbal-balik downlifter  impact sub-drop zap vinyl-stop  crash blip pad-hangat pad-cerah';
 const MIN = [0, 2, 3, 5, 7, 8, 10, 12];
@@ -30,12 +39,30 @@ const T = {
     clips: 'koplo-kendang koplo-drum house-kick house-top  koplo-bass house-bass regg-bass techno-rumble  koplo-orgen koplo-suling regg-pluck house-piano  regg-drum house-drum techno-perc lofi-rhodes' },
   lofi: { name: 'Lo-fi', about: 'Santai, rhodes, dan kalimba', bpm: 82, swing: 0.5, beat: 'lofi-drum', bass: 'bass-sub', lead: 'kalimba', chord: 'rhodes',
     clips: 'lofi-drum house-top trap-hat techno-perc  lofi-bass regg-bass house-bass trap-808  lofi-rhodes lofi-kalimba dnb-pad trap-bell  dnb-break regg-drum regg-pluck koplo-suling' },
+  amapiano: { name: 'Amapiano', about: 'Log drum, shaker, dan conga asli', bpm: 113, swing: 0.15, beat: 'piano-drum', bass: 'bass-log', lead: 'r-marimba', chord: 'r-epiano',
+    clips: 'piano-drum afro-drum afro-conga house-top  piano-log afro-bass house-bass garage-bass  piano-kunci afro-marimba house-grand boom-vibes  latin-conga house-organik lofi-kalimba regg-pluck' },
+  funk: { name: 'Funk & Disko', about: 'Drum akustik, bass jari, gitar, dan klavi', bpm: 112, swing: 0.1, beat: 'funk-drum', bass: 'bass-jari', lead: 'r-klavi', chord: 'gitar-funk',
+    clips: 'funk-drum disko-drum latin-conga rock-isian  funk-bass disko-bass dangdut-bass boom-bass  funk-gitar funk-klavi house-grand latin-montuno  rock-drum house-organik boom-vibes house-stab' },
+  boombap: { name: 'Boom Bap', about: 'Snare ruangan, piano tegak, dan vibraphone', bpm: 90, swing: 0.45, beat: 'boom-drum', bass: 'bass-jari', lead: 'r-vibes', chord: 'r-upright',
+    clips: 'boom-drum lofi-drum funk-drum jazz-ride  boom-bass lofi-bass funk-bass regg-bass  boom-piano boom-vibes lofi-upright lofi-rhodes  house-top bossa-drum bossa-gitar lofi-kalimba' },
+  garage: { name: 'UK Garage', about: 'Ketukan 2-step, bass donk, dan organ', bpm: 132, swing: 0.4, beat: 'garage-drum', bass: 'bass-donk', lead: 'organ', chord: 'stab-house',
+    clips: 'garage-drum jersey-drum house-top house-organik  garage-bass house-bass dnb-reese piano-log  garage-organ house-grand house-stab house-piano  dnb-break disko-drum synth-arp piano-kunci' },
+  funkot: { name: 'Funkot', about: 'Cepat, cowbell, dan bass donk', bpm: 178, swing: 0, beat: 'funkot-drum', bass: 'bass-donk', lead: 'lead', chord: 'stab-techno',
+    clips: 'funkot-drum hard-drum jersey-drum house-top  funkot-bass techno-acid techno-rumble synth-bass  hard-lead synth-arp koplo-suling house-stab  koplo-kendang dangdut-gendang techno-stab koplo-orgen' },
+  dangdut: { name: 'Dangdut', about: 'Gendang, suling, gitar, dan bass jari', bpm: 118, swing: 0.1, beat: 'dangdut-gendang', bass: 'bass-jari', lead: 'r-recorder', chord: 'gitar-bersih',
+    clips: 'dangdut-gendang koplo-kendang koplo-drum latin-conga  dangdut-bass koplo-bass funk-bass disko-bass  dangdut-suling dangdut-gitar koplo-orgen koplo-suling  timur-darbuka funkot-drum timur-kecapi bossa-gitar' },
+  latin: { name: 'Latin & Akustik', about: 'Conga, bossa, cajon, dan piano montuno', bpm: 104, swing: 0, beat: 'bossa-drum', bass: 'bass-jari', lead: 'r-piano', chord: 'gitar-nilon',
+    clips: 'latin-conga bossa-drum cajon-pop timur-darbuka  dangdut-bass boom-bass funk-bass regg-bass  latin-montuno bossa-gitar afro-marimba timur-kecapi  afro-conga jazz-ride boom-vibes lofi-upright' },
+  synthwave: { name: 'Synthwave', about: 'Snare besar, bass berdenyut, dan arpeggio', bpm: 104, swing: 0, beat: 'synth-drum', bass: 'bass-synthwave', lead: 'lead', chord: 'pad-hangat',
+    clips: 'synth-drum disko-drum rock-drum rock-isian  synth-bass dnb-reese disko-bass techno-acid  synth-arp hard-lead dnb-pad funk-gitar  hard-drum house-kick techno-stab trap-bell' },
+  worship: { name: 'Band Ibadah', about: 'Grand piano, harpa, drum lembut sampai besar', bpm: 72, swing: 0, beat: 'ibadah-drum', bass: 'bass-jari', lead: 'r-piano', chord: 'r-handchime',
+    clips: 'ibadah-drum ibadah-drum-besar cajon-pop rock-isian  ibadah-bass boom-bass lofi-bass regg-bass  ibadah-piano ibadah-harpa ibadah-lonceng lofi-upright  sinematik-tabuh rock-drum bossa-gitar dnb-pad' },
 };
 // Pad ibadah: satu bank per warna suara, dua belas nada dasar per bank. Semua di satu grup choke,
 // jadi menekan nada lain selalu berpindah halus dan dua nada dasar tidak pernah bertabrakan.
-const CHURCH = [['Pad Hangat', 'pro-analog', 'b'], ['Shimmer', 'pro-kaca', 'a'], ['Paduan Suara', 'pro-koor', 'c'], ['String', 'pro-string', '#ffc24b']];
+const CHURCH = [['Pad Hangat', 'pro-analog', 'b'], ['Shimmer', 'pro-kaca', 'a'], ['Paduan Suara', 'pro-koor', 'c'], ['Organ Pipa', 'pro-organ-lembut', '#ffc24b']];
 // Akor diatonis C mayor atau A minor. "Nada dasar" di menu Pola memindahkan semuanya sekaligus.
-const KEYS = [['Analog', 'pro-analog', 'b'], ['String', 'pro-string', '#ffc24b'], ['Koor', 'pro-koor', 'c'], ['Kaca', 'pro-kaca', 'a']];
+const KEYS = [['Analog', 'pro-analog', 'b'], ['String', 'pro-string', '#ffc24b'], ['Koor', 'pro-koor', 'c'], ['Grand Piano', 'r-piano', 'a']];
 const BRAND = [['Gaya Roland', 'pro-r-chorus', 'a'], ['Gaya Yamaha', 'pro-y-orkestra', '#b06bff'], ['Gaya Nord', 'pro-n-analog', '#ff4d5e'], ['Gaya Korg', 'pro-k-semesta', '#ff9d2e']];
 const PROG = [[0, 'maj'], [-5, 'maj'], [-3, 'min'], [5, 'maj'], [2, 'min'], [4, 'min'], [-2, 'maj'], [4, 'maj'], [0, 'add9'], [-5, 'sus4'], [-3, 'm7'], [5, 'maj7'], [2, 'm7'], [4, 'm7'], [0, 'sus2'], [-5, '7']];
 export const TEMPLATES = [
@@ -48,14 +75,14 @@ export const TEMPLATES = [
 ];
 
 const list = (s) => s.trim().split(/\s+/);
-const LONG = new Set(['Bass', 'Akor', 'Melodi']), CHOKE = { 'Loop drum': 2, 'Loop bass': 3, 'Loop melodi': 4 }, CLIP_COLOR = { 'Loop drum': 'a', 'Loop bass': 'b', 'Loop melodi': 'c' };
+const LONG = new Set(['Bass', 'Akor', 'Melodi', 'Alat musik']), CHOKE = { 'Loop drum': 2, 'Loop bass': 3, 'Loop melodi': 4 }, CLIP_COLOR = { 'Loop drum': 'a', 'Loop bass': 'b', 'Loop melodi': 'c' };
 // Pengaturan pad yang cocok untuk satu suara pustaka.
 export function padFor(id) {
   const l = LOOPS[id], s = SOUNDS[id];
   if (isPro(id)) return { name: s?.name ?? '', sound: id, mode: 'toggle', choke: 6, pitch: 0, attack: 0.8, release: 2.5, verb: 0.35, gain: 0.9 };
   if (s?.loop) return { name: s.name, sound: id, mode: 'toggle', choke: 6, pitch: 0, attack: 2, release: 4, verb: 0.3 };
   if (l) return { name: l.name, sound: id, mode: 'toggle', choke: CHOKE[l.cat], color: CLIP_COLOR[l.cat], pitch: 0 };
-  return { name: s?.name ?? '', sound: id, mode: s && (LONG.has(s.cat) || ['siren', 'riser', 'riser-noise'].includes(id)) ? 'hold' : 'trigger', choke: /^hat|^hato/.test(id) && s ? 1 : 0, pitch: 0 };
+  return { name: s?.name ?? '', sound: id, mode: s && (LONG.has(s.cat) || ['siren', 'riser', 'riser-noise'].includes(id)) ? 'hold' : 'trigger', choke: /^(r-)?hat/.test(id) && s ? 1 : 0, pitch: 0 };
 }
 
 function pattern(loop, kit) {
@@ -86,7 +113,7 @@ export function template(id, keep) {
     p.banks = [...(id === 'gaya' ? BRAND : KEYS).map(([name, sound, color], b) => ({ name, ch: 11 + b, pads: chordBank(sound, color) })), ...p.banks.slice(1, 5)];
     p.banks[5].name = 'Loop Deck'; p.bpm = 90;
   } else if (id === 'gereja') {
-    const extra = ['lonceng', 'chime', 'swell', 'crash'];
+    const extra = ['r-lonceng', 'r-windchime', 'r-swell', 'r-timpani-roll'];
     p.banks = [...CHURCH.map(([name, sound, color], b) => ({ name, ch: 11 + b, pads: Array.from({ length: PADS }, (_, i) => (i < 12
       ? chordPad(i, sound, color, i > 6 ? i - 12 : i, '5', { attack: 2, release: 4 }) : pad(i, { ...padFor(extra[i - 12]), verb: 0.35, gain: 0.7 }))) })), ...p.banks.slice(1, 5)];
     p.banks[5].name = 'Loop Deck'; p.bpm = 72;

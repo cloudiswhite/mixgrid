@@ -5,7 +5,7 @@ const b64 = (f, t) => `data:${t};base64,${fs.readFileSync(f).toString('base64')}
 const worker = (await build({ entryPoints: ['src/worker.js'], bundle: true, minify: true, format: 'iife', target: ['chrome87', 'safari15'], write: false })).outputFiles[0].text;
 const js = (await build({ entryPoints: ['src/ui.js'], define: { __WORKER__: JSON.stringify(worker) }, bundle: true, format: 'iife', target: ['chrome87', 'safari15'], write: false, charset: 'utf8' })).outputFiles[0].text.replaceAll('</script', '<\\/script');
 const css = fs.readFileSync('src/style.css', 'utf8').replace('__FONT__', b64('node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2', 'font/woff2'));
-const put = { __ICON__: b64('assets/icon-192.png', 'image/png'), __MARK__: b64('assets/mark.png', 'image/png'), __WORD__: b64('assets/word.png', 'image/png'), __CSS__: css, __JS__: js };
+const put = { __ICON__: b64('assets/icon-192.png', 'image/png'), __MARK__: b64('assets/mark.png', 'image/png'), __WORD__: b64('assets/word.png', 'image/png'), __CSS__: css, __JS__: js, __PACK__: fs.readFileSync('samples/pack.json', 'utf8') };
 let html = fs.readFileSync('src/index.html', 'utf8');
 for (const [k, v] of Object.entries(put)) html = html.replaceAll(k, () => v);
 fs.mkdirSync('dist', { recursive: true });

@@ -39,6 +39,7 @@ function toast(t) { $('toast').textContent = t; $('toast').className = 'show'; c
 const audio = new Audio(), midi = new Midi();
 audio.setLevel(project.master);
 audio.key = project.key;
+let recs; audio.pack = () => (recs ||= JSON.parse($('rekaman')?.textContent || '{}'));
 if (!isRemote) audio.start(__WORKER__, project.banks.flatMap((b) => b.pads.map((p) => p.sound).filter(Boolean)));
 const clock = isRemote ? null : new Clock({ audio, project, on: {
   pulse: (...a) => engine.pulse(...a), run: (on) => audio.beat(on), state: () => drawBar(), tempo: () => drawTempo(), rec: () => { save(); if (mode === 'seq') queueSeq(); },
@@ -116,7 +117,7 @@ function drawGrid() {
 // Nama sampel di Mixdeck dipakai selama tersambung, kecuali pad sudah diberi nama sendiri.
 function deckName(d) {
   // Nama akor mengikuti nada dasar set.
-  if (d.chord && isChordName(d.name)) return chordName(d, SOUNDS[d.sound]?.cat === 'Ibadah' ? 0 : project.key);
+  if (d.chord && isChordName(d.name)) return chordName(d, SOUNDS[d.sound]?.cat === 'Ibadah' && !isPro(d.sound) ? 0 : project.key);
   const m = deck?.linked && /^smp([1-8])/.exec(d.md || '');
   return m && /^Sampler \d+$/.test(d.name) ? deck.smp[m[1] - 1] || d.name : d.name;
 }
@@ -295,13 +296,13 @@ function lookPanel() {
 let whole = null, libTab = 'tpl', cat = 'Kick', find = '', previewing = null, sets = [], delArm = -1;
 try { const s = JSON.parse(localStorage.getItem('mixgrid-sets') || '[]'); if (Array.isArray(s)) sets = s.filter((x) => x?.project && typeof x.name === 'string'); } catch {}
 const saveSets = () => { try { localStorage.setItem('mixgrid-sets', JSON.stringify(sets)); return true; } catch { toast('Penyimpanan penuh. Ekspor set sebagai file di Setelan.'); return false; } };
-const sounds = () => {
+const REAL = 'Rekaman asli', sounds = () => {
   const q = find.trim().toLowerCase(), all = [...Object.entries({ ...SOUNDS, ...LOOPS }).map(([id, s]) => [id, s.name, s.cat]), ...[...samples.mem.keys()].map((id) => [id, soundName(id), 'Suara saya'])];
-  return all.filter(([, n, c]) => (q ? `${n} ${c}`.toLowerCase().includes(q) : c === cat));
+  return all.filter(([id, n, c]) => (q ? `${n} ${c}`.toLowerCase().includes(q) : cat === REAL ? SOUNDS[id]?.rec : c === cat));
 };
 function soundRows() {
   const rows = sounds(), d = project.banks[engine.bank].pads[sel];
-  return rows.map(([id, n, c]) => `<div class="snd${d.sound === id ? ' used' : ''}"><button class="hear" data-hear="${esc(id)}" aria-pressed="${previewing === id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${previewing === id ? 'M7 6h3v12H7zM14 6h3v12h-3z' : 'M8 5l11 7-11 7z'}"/></svg><span>${esc(n)}<small>${find ? c : LOOPS[id] ? `${LOOPS[id].steps / 16} bar` : ''}</small></span></button>${c === 'Suara saya' ? `<button class="btn" data-delsnd="${esc(id)}">Hapus</button>` : ''}<button class="btn" data-use="${esc(id)}"${d.sound === id ? ' disabled' : ''}>${d.sound === id ? 'Terpasang' : 'Pasang'}</button></div>`).join('')
+  return rows.map(([id, n, c]) => `<div class="snd${d.sound === id ? ' used' : ''}"><button class="hear" data-hear="${esc(id)}" aria-pressed="${previewing === id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${previewing === id ? 'M7 6h3v12H7zM14 6h3v12h-3z' : 'M8 5l11 7-11 7z'}"/></svg><span>${esc(n)}<small>${[find && c, SOUNDS[id]?.rec && (cat === REAL && !find ? c : REAL), LOOPS[id] && `${LOOPS[id].steps / 16} bar`].filter(Boolean).join(', ')}</small></span></button>${c === 'Suara saya' ? `<button class="btn" data-delsnd="${esc(id)}">Hapus</button>` : ''}<button class="btn" data-use="${esc(id)}"${d.sound === id ? ' disabled' : ''}>${d.sound === id ? 'Terpasang' : 'Pasang'}</button></div>`).join('')
     || `<p>${find ? 'Tidak ada suara dengan nama itu.' : 'Belum ada suara. Muat WAV, MP3, atau file audio lain dari perangkat ini.'}</p>`;
 }
 function libPanel() {
@@ -310,7 +311,7 @@ function libPanel() {
   if (libTab === 'sets') return head + `<div class="row" style="align-items:end"><label class="f">Nama set<input id="setName" maxlength="40" value="Set ${sets.length + 1}"></label><button class="btn go" data-do="set-save">Simpan set ini</button></div>
     ${sets.map((s, i) => `<div class="snd"><button class="hear" data-setload="${i}"><span>${esc(s.name)}<small>${Math.round(s.project.bpm || 120)} BPM</small></span></button><button class="btn" data-setdel="${i}">${delArm === i ? 'Yakin hapus?' : 'Hapus'}</button><button class="btn" data-setload="${i}">Muat</button></div>`).join('') || '<p>Set yang disimpan di sini bisa dimuat kapan saja di perangkat ini.</p>'}`;
   return head + `<label class="f" style="margin-bottom:12px">Cari suara<input id="find" type="search" autocomplete="off" value="${esc(find)}"></label>
-    <div class="chips"${find ? ' hidden' : ''}>${[...CATS, 'Suara saya'].map((c) => `<button data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
+    <div class="chips"${find ? ' hidden' : ''}>${[REAL, ...CATS, 'Suara saya'].map((c) => `<button data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>
     <div id="scope">${scopeRow()}</div><div id="snds">${soundRows()}</div><div id="note">${brandNote()}</div><div class="btns" style="margin-top:14px"><button class="btn" data-do="sample">Muat file suara</button><button class="btn" data-do="kbd">Buat pad dari rekaman keyboard</button></div><p>Punya Roland, Yamaha, Nord, atau Korg? Rekam satu nada C yang ditahan 8 detik atau lebih, lalu muat di sini. MixGrid menyambungnya menjadi pad tanpa putus dan memainkannya sebagai akor.</p>`;
 }
 // Bawaan: bank yang sudah berisi akor diganti seluruhnya, bank lain hanya pad yang dipilih.

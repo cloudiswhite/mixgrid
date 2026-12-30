@@ -2,8 +2,8 @@
 
 Pad controller untuk [Mixdeck](https://github.com/cloudiswhite/mixdeck), dan alat musik mandiri dengan suara serta template sendiri.
 
-- **Template**: House, Techno, Trap, Drum & Bass, Reggaeton, Koplo, Lo-fi, Keyboard Pro (akor penuh dengan pad berlapis), Gaya Keyboard (karakter Roland, Yamaha, Nord, dan Korg), Gereja (pad ibadah di 12 nada dasar), Mixdeck penuh, dan Kosong. Bank A sampai D memakai suara MixGrid, bank E sampai H mengendalikan Mixdeck.
-- **Pustaka**: 105 suara dan 31 loop yang disintesis di `src/sounds.js`, tanpa sampel pihak lain. File audio sendiri juga bisa dimuat, dan rekaman satu nada dari keyboard bisa diubah menjadi pad tanpa putus. Suara "Gaya" adalah sintesis yang meniru karakter, bukan suara pabrik; MixGrid tidak berafiliasi dengan merek mana pun.
+- **Template**: House, Techno, Trap, Drum & Bass, Reggaeton, Koplo, Lo-fi, Amapiano, Funk & Disko, Boom Bap, UK Garage, Funkot, Dangdut, Latin & Akustik, Synthwave, Band Ibadah, Keyboard Pro (akor penuh dengan pad berlapis), Gaya Keyboard (karakter Roland, Yamaha, Nord, dan Korg), Gereja (pad ibadah di 12 nada dasar), Mixdeck penuh, dan Kosong. Bank A sampai D memakai suara MixGrid, bank E sampai H mengendalikan Mixdeck.
+- **Pustaka**: 181 suara dan 84 loop. 67 suara adalah rekaman alat musik asli (drum akustik, perkusi, grand piano, harpa, vibraphone, organ pipa, dan lainnya) dengan lapisan pukulan dan nada; sisanya disintesis di `src/sounds.js`. File audio sendiri juga bisa dimuat, dan rekaman satu nada dari keyboard bisa diubah menjadi pad tanpa putus. Suara "Gaya" adalah sintesis yang meniru karakter, bukan suara pabrik; MixGrid tidak berafiliasi dengan merek mana pun.
 - **Pola**: step sequencer 1 sampai 4 bar, rekam langsung, swing, metronom, dan ulang otomatis.
 - **Mixdeck**: tempo dan awal bar mengikuti deck yang paling keras (pesan `clock` di MixDeck Link).
 - **Suara per pad**: volume, nada, kiri-kanan, filter, echo, dan reverb. Hasil permainan bisa direkam ke WAV.
@@ -21,6 +21,10 @@ Nyalakan di *Settings, Pages, Deploy from a branch, main, / (root)*. Alamatnya m
 Uji bersama: `node test/mixdeck.mjs <folder repo mixdeck>`.
 
 Performance pads untuk DJ dan produser. Satu kode sumber untuk Windows, macOS, Linux, Android, browser, dan mode nirkabel iPhone/iPad.
+
+## Sumber rekaman
+
+Rekaman berasal dari [VCSL](https://github.com/sgossner/VCSL) (Versilian Studios) dan [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), keduanya berlisensi CC0 1.0 sehingga bebas dipakai, termasuk untuk karya komersial. Daftar dan cara mengolahnya ada di `samples/daftar.mjs`. Untuk membuat ulang `samples/pack.json` dan `src/rekaman.js` (perlu ffmpeg dan curl): `node samples/build.mjs`, lalu `npm run build`.
 
 ## Memasang
 

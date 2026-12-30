@@ -122,6 +122,14 @@ for (const [w, h, t] of [[390, 844, 'phone'], [820, 1180, 'tablet'], [1180, 820,
     console.log('pad ibadah dB', db.join(' ')); assert.ok(Math.min(...db.slice(1, 34)) > Math.max(...db) - 12, 'tidak ada lubang');
   }
   await q.screenshot({ path: `${shots}/${t}-gereja.png` });
+  // Rekaman asli: berbunyi begitu template dimuat, dengan lapisan pukulan, dan tersaring di pustaka.
+  await q.click('#stop'); await q.click('nav [data-mode="lib"]'); await q.evaluate(() => document.querySelector('[data-seg="lib"] [data-v="tpl"]').click()); await q.click('[data-tpl="worship"]'); await q.click('nav [data-mode="main"]');
+  await q.click('[data-k="0:12"]'); await q.waitForFunction(() => window.__mg.audio.buffers.get('r-kick')?.length === 4 && window.__mg.audio.buffers.get('r-piano')?.length === 7, { timeout: 8000 });
+  await q.click('[data-k="0:12"]'); assert.ok(await q.evaluate(() => window.__mg.audio.live.size > 0), 'kick asli berbunyi');
+  await q.click('[data-bank="1"]'); await q.click('[data-k="1:0"]'); await q.click('[data-k="1:8"]'); await wait(2500); assert.ok(await q.evaluate(() => window.__mg.audio.live.size > 1), 'loop band berjalan');
+  await fits(q, t + ' worship'); await q.screenshot({ path: `${shots}/${t}-worship.png` }); await q.click('#stop'); await q.click('[data-bank="0"]');
+  await q.click('nav [data-mode="lib"]'); await q.click('[data-seg="lib"] [data-v="snd"]'); await q.click('[data-cat="Rekaman asli"]'); assert.equal(await q.$$eval('.snd', (e) => e.length), 67);
+  await q.click('[data-hear="r-harpa"]'); await wait(300); assert.ok(await q.evaluate(() => window.__mg.audio.live.size > 0), 'contoh harpa'); await fits(q, t + ' rekaman'); await q.screenshot({ path: `${shots}/${t}-rekaman.png` });
   if (t !== 'tablet') {
     // Keyboard Pro: akor langsung setelah template dimuat, saat suaranya mungkin belum selesai dibuat.
     await q.click('#stop'); await q.evaluate(() => { for (const k of ['pro-analog']) window.__mg.audio.buffers.delete(k); });

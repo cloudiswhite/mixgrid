@@ -75,7 +75,7 @@ export class Clock {
         // Loop selalu sejajar dengan bar, bukan dengan saat ditekan.
         const s = tr.steps[mod(n, tr.steps.length)]; if (!s) return;
         if (tr.mono && l.last[i]) this.audio.end(l.last[i], t);
-        l.last[i] = this.audio.note(tr.sound, l.d, { t, semi: tr.mono ? s[0] + l.d.pitch : 0, vel: s[1] * tr.gain * Math.pow(l.vel / 127, 1.4) });
+        l.last[i] = this.audio.note(tr.sound, l.d, { t, semi: tr.mono ? (Array.isArray(s[0]) ? 0 : s[0]) + l.d.pitch : 0, notes: Array.isArray(s[0]) ? s[0] : undefined, hard: l.vel * s[1], vel: s[1] * tr.gain * Math.pow(l.vel / 127, 1.4) });
       });
     }
     if (this.metro && n % 4 === 0) this.audio.click(t, mod(n, 16) === 0);
